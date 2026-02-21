@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import weekday from 'dayjs/plugin/weekday';
 import localeData from 'dayjs/plugin/localeData';
+import { useHabits } from '@/context/HabitContext';
+import { Colors, CategoryStyles } from '@/constants/Theme';
 
 dayjs.extend(weekday);
 dayjs.extend(localeData);
 
 const CalendarScreen = () => {
+    const { habits, getHabitStats } = useHabits();
     const [currentMonth, setCurrentMonth] = useState(dayjs());
 
     const renderHeader = () => (
@@ -37,63 +40,63 @@ const CalendarScreen = () => {
     );
 
     const renderDayNames = () => {
-        const weekDays = dayjs.localeData().weekdaysMin(); // Get abbreviated day names
-        // Rearrange to start with Sunday if necessary (dayjs defaults might vary)
-        const days = [weekDays[0], ...weekDays.slice(1)]; // Assuming Sunday is the first day
+        const weekDays = dayjs.localeData().weekdaysMin();
         return (
             <View style={styles.dayNamesContainer}>
-                {days.map((day, index) => (
+                {weekDays.map((day, index) => (
                     <Text key={index} style={styles.dayNameText}>{day}</Text>
                 ))}
             </View>
         );
     };
 
-    const renderDates = () => {
+    const calendarDates = useMemo(() => {
         const startOfMonth = currentMonth.startOf('month');
         const endOfMonth = currentMonth.endOf('month');
-        const startOfCalendar = startOfMonth.weekday(0); // Start on Sunday
-        const endOfCalendar = endOfMonth.weekday(6);   // End on Saturday
+        const startOfCalendar = startOfMonth.weekday(0);
+        const endOfCalendar = endOfMonth.weekday(6);
 
-        const calendarDates = [];
+        const dates = [];
         let day = startOfCalendar;
 
         while (day.isBefore(endOfCalendar) || day.isSame(endOfCalendar)) {
-            calendarDates.push(day);
+            dates.push(day);
             day = day.add(1, 'day');
         }
+        return dates;
+    }, [currentMonth]);
 
+    const renderDates = () => {
         return (
             <View style={styles.calendarGrid}>
                 {calendarDates.map((date, index) => {
+                    const dateStr = date.format('YYYY-MM-DD');
                     const isCurrentMonth = date.month() === currentMonth.month();
-                    // Placeholder for habit completion dots
-                    const habitDots = [];
-                    if (date.date() === 5) {
-                        habitDots.push(<View key="prod" style={[styles.habitDot, { backgroundColor: '#4CAF50' }]} />);
-                        habitDots.push(<View key="well" style={[styles.habitDot, { backgroundColor: '#2196F3' }]} />);
-                        habitDots.push(<View key="fit" style={[styles.habitDot, { backgroundColor: '#FF9800' }]} />);
-                    }
-                    if (date.date() === 1 || date.date() === 8 || date.date() === 15) {
-                        habitDots.push(<View key="prod" style={[styles.habitDot, { backgroundColor: '#2196F3' }]} />);
-                    }
-                    if (date.date() === 2 || date.date() === 9 || date.date() === 16) {
-                        habitDots.push(<View key="well" style={[styles.habitDot, { backgroundColor: '#FF9800' }]} />);
-                    }
-                    if (date.date() === 3 || date.date() === 10 || date.date() === 17) {
-                        habitDots.push(<View key="fit" style={[styles.habitDot, { backgroundColor: '#4CAF50' }]} />);
-                    }
-                    if (date.date() === 4 || date.date() === 11 || date.date() === 18) {
-                        habitDots.push(<View key="social" style={[styles.habitDot, { backgroundColor: '#9C27B0' }]} />);
-                    }
+                    const isToday = date.isSame(dayjs(), 'day');
+
+                    const completedHabits = habits.filter(h => h.history.includes(dateStr));
 
                     return (
-                        <TouchableOpacity key={index} style={styles.dateCell} onPress={() => { }}>
-                            <Text style={[styles.dateText, !isCurrentMonth && styles.otherMonthText]}>
-                                {date.date()}
-                            </Text>
+                        <TouchableOpacity key={index} style={styles.dateCell} activeOpacity={0.7}>
+                            <View style={[styles.dateTextContainer, isToday && styles.todayContainer]}>
+                                <Text style={[
+                                    styles.dateText,
+                                    !isCurrentMonth && styles.otherMonthText,
+                                    isToday && styles.todayText
+                                ]}>
+                                    {date.date()}
+                                </Text>
+                            </View>
                             <View style={styles.habitDotsContainer}>
-                                {habitDots}
+                                {completedHabits.slice(0, 4).map((h) => (
+                                    <View
+                                        key={h.id}
+                                        style={[
+                                            styles.habitDot,
+                                            { backgroundColor: CategoryStyles[h.category as keyof typeof CategoryStyles]?.color || Colors.primary }
+                                        ]}
+                                    />
+                                ))}
                             </View>
                         </TouchableOpacity>
                     );
@@ -106,49 +109,55 @@ const CalendarScreen = () => {
         <View style={styles.activityLegendContainer}>
             <Text style={styles.legendTitle}>ACTIVITY LEGEND</Text>
             <View style={styles.legendItemsContainer}>
-                <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: '#2196F3' }]} />
-                    <Text style={styles.legendText}>Productivity</Text>
-                </View>
-                <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: '#4CAF50' }]} />
-                    <Text style={styles.legendText}>Wellness</Text>
-                </View>
-                <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: '#FF9800' }]} />
-                    <Text style={styles.legendText}>Fitness</Text>
-                </View>
-                <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: '#9C27B0' }]} />
-                    <Text style={styles.legendText}>Social</Text>
-                </View>
+                {Object.entries(CategoryStyles).slice(0, 4).map(([key, style]) => (
+                    <View key={key} style={styles.legendItem}>
+                        <View style={[styles.legendDot, { backgroundColor: style.color }]} />
+                        <Text style={styles.legendText}>{key.charAt(0) + key.slice(1).toLowerCase()}</Text>
+                    </View>
+                ))}
             </View>
         </View>
     );
 
-    const renderBestStreak = () => (
-        <View style={styles.bestStreakContainer}>
-            <Ionicons name="trending-up" size={32} color="#4CAF50" />
-            <View>
-                <Text style={styles.bestStreakTitle}>Best Streak</Text>
-                <Text style={styles.bestStreakText}>12 days for Wellness habits! Keep it up.</Text>
-            </View>
-        </View>
-    );
+    const bestStreak = useMemo(() => {
+        let maxStreak = 0;
+        habits.forEach(h => {
+            const streak = getHabitStats(h.id).currentStreak;
+            if (streak > maxStreak) {
+                maxStreak = streak;
+            }
+        });
+        return { streak: maxStreak };
+    }, [habits, getHabitStats]);
+
+    const completedToday = habits.filter(h => h.completed).length;
 
     return (
         <SafeAreaView style={styles.safeArea}>
-            <ScrollView style={styles.container}>
+            <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
                 {renderHeader()}
                 <View style={styles.monthSummary}>
                     <Text style={styles.monthSummaryTitle}>{currentMonth.format('MMMM YYYY')}</Text>
-                    <Text style={styles.monthSummaryText}>You completed 84% of your goals this month.</Text>
+                    <Text style={styles.monthSummaryText}>
+                        {habits.length > 0
+                            ? `Keep going! Your best streak is ${bestStreak.streak} days.`
+                            : 'Add habits to track your progress.'}
+                    </Text>
                 </View>
                 {renderMonthNavigation()}
                 {renderDayNames()}
                 {renderDates()}
                 {renderActivityLegend()}
-                {renderBestStreak()}
+
+                <View style={styles.bestStreakContainer}>
+                    <Ionicons name="flame" size={32} color={Colors.warning} />
+                    <View style={styles.streakDetails}>
+                        <Text style={styles.bestStreakTitle}>Today&apos;s Status</Text>
+                        <Text style={styles.bestStreakText}>
+                            {completedToday}/{habits.length} habits completed today.
+                        </Text>
+                    </View>
+                </View>
             </ScrollView>
         </SafeAreaView>
     );
@@ -157,11 +166,11 @@ const CalendarScreen = () => {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#1C1C1C',
+        backgroundColor: Colors.background,
     },
     container: {
         flex: 1,
-        backgroundColor: '#1C1C1C',
+        backgroundColor: Colors.background,
         paddingHorizontal: 16,
     },
     header: {
@@ -185,7 +194,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
     },
     monthSummaryText: {
-        color: '#B0B0B0',
+        color: Colors.textSecondary,
         fontSize: 14,
         marginTop: 4,
     },
@@ -193,10 +202,10 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        backgroundColor: '#2C2C2C',
-        borderRadius: 10,
+        backgroundColor: Colors.surface,
+        borderRadius: 12,
         paddingHorizontal: 15,
-        paddingVertical: 10,
+        paddingVertical: 12,
         marginBottom: 15,
     },
     monthText: {
@@ -210,10 +219,11 @@ const styles = StyleSheet.create({
         marginBottom: 10,
     },
     dayNameText: {
-        color: '#B0B0B0',
-        fontSize: 16,
+        color: Colors.textMuted,
+        fontSize: 14,
         width: '14%',
         textAlign: 'center',
+        fontWeight: '600',
     },
     calendarGrid: {
         flexDirection: 'row',
@@ -221,41 +231,57 @@ const styles = StyleSheet.create({
         justifyContent: 'space-around',
     },
     dateCell: {
-        width: '14%', // Roughly 1/7th of the screen width
-        aspectRatio: 1, // Make cells square
+        width: '14%',
+        aspectRatio: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        paddingVertical: 8,
+        marginVertical: 4,
+    },
+    dateTextContainer: {
+        width: 32,
+        height: 32,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderRadius: 16,
+    },
+    todayContainer: {
+        backgroundColor: Colors.primary,
     },
     dateText: {
         color: 'white',
         fontSize: 16,
-        fontWeight: 'bold',
+        fontWeight: '500',
+    },
+    todayText: {
+        color: 'white',
+        fontWeight: '900',
     },
     otherMonthText: {
-        color: '#505050',
+        color: Colors.textMuted,
     },
     habitDotsContainer: {
         flexDirection: 'row',
         marginTop: 4,
+        minHeight: 6,
     },
     habitDot: {
-        width: 6,
-        height: 6,
-        borderRadius: 3,
+        width: 4,
+        height: 4,
+        borderRadius: 2,
         marginHorizontal: 1,
     },
     activityLegendContainer: {
         marginTop: 30,
-        backgroundColor: '#2C2C2C',
-        borderRadius: 10,
+        backgroundColor: Colors.surface,
+        borderRadius: 12,
         padding: 15,
     },
     legendTitle: {
-        color: '#B0B0B0',
-        fontSize: 12,
-        fontWeight: 'bold',
-        marginBottom: 10,
+        color: Colors.textMuted,
+        fontSize: 11,
+        fontWeight: '700',
+        marginBottom: 12,
+        letterSpacing: 1,
     },
     legendItemsContainer: {
         flexDirection: 'row',
@@ -265,38 +291,40 @@ const styles = StyleSheet.create({
     legendItem: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 8,
-        width: '48%', // Two items per row
+        marginBottom: 10,
+        width: '45%',
     },
     legendDot: {
-        width: 10,
-        height: 10,
-        borderRadius: 5,
+        width: 8,
+        height: 8,
+        borderRadius: 4,
         marginRight: 8,
     },
     legendText: {
         color: 'white',
-        fontSize: 14,
+        fontSize: 13,
     },
     bestStreakContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#2C2C2C',
-        borderRadius: 10,
-        padding: 15,
+        backgroundColor: Colors.surface,
+        borderRadius: 12,
+        padding: 16,
         marginTop: 20,
-        marginBottom: 20,
+    },
+    streakDetails: {
+        flex: 1,
+        marginLeft: 16,
     },
     bestStreakTitle: {
         color: 'white',
         fontSize: 16,
         fontWeight: 'bold',
-        marginLeft: 10,
+        marginBottom: 4,
     },
     bestStreakText: {
-        color: '#B0B0B0',
-        fontSize: 12,
-        marginLeft: 10,
+        color: Colors.textSecondary,
+        fontSize: 13,
     },
 });
 

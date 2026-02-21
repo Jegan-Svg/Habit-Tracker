@@ -2,13 +2,14 @@ import React from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHabits } from '../../context/HabitContext';
+import { useHabits } from '@/context/HabitContext';
+import { Colors, CategoryStyles } from '@/constants/Theme';
 
 const Home = () => {
   const router = useRouter();
-  const { habits, toggleHabit } = useHabits();
+  const { habits, toggleHabit, getHabitStats } = useHabits();
   const insets = useSafeAreaInsets();
 
   const handleLogout = () => {
@@ -20,7 +21,7 @@ const Home = () => {
 
   return (
     <LinearGradient
-      colors={['#1a1a2e', '#16213e', '#0f3460']}
+      colors={Colors.gradient}
       style={styles.container}
     >
       <ScrollView
@@ -62,7 +63,7 @@ const Home = () => {
                 <Text style={styles.progressSubtitle}>{completedCount} of {habits.length} habits done</Text>
               </View>
               <View style={styles.progressRingContainer}>
-                <View style={[styles.progressRing, { borderColor: '#2196F3' }]}>
+                <View style={[styles.progressRing, { borderColor: Colors.primary }]}>
                   <Text style={styles.progressTextLarge}>{progress}%</Text>
                 </View>
               </View>
@@ -85,41 +86,49 @@ const Home = () => {
 
         {/* Habit Cards List */}
         <View style={styles.habitList}>
-          {habits.map((habit) => (
-            <TouchableOpacity
-              key={habit.id}
-              style={styles.habitCard}
-              onPress={() => router.push({ pathname: "/(screens)/habit-details", params: { id: habit.id } })}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.habitColorIndicator, { backgroundColor: getCategoryColor(habit.category) }]} />
-              <View style={styles.habitInfo}>
-                <Text style={[styles.habitName, habit.completed && styles.habitNameCompleted]}>
-                  {habit.name}
-                </Text>
-                <View style={styles.habitMetaRow}>
-                  <Ionicons name="time-outline" size={12} color="#ccc" style={{ marginRight: 4 }} />
-                  <Text style={styles.habitMeta}>{habit.meta}</Text>
-                </View>
-              </View>
-
+          {habits.map((habit) => {
+            const categoryData = CategoryStyles[habit.category as keyof typeof CategoryStyles] || { color: Colors.primary };
+            return (
               <TouchableOpacity
-                onPress={() => toggleHabit(habit.id)}
-                style={[
-                  styles.checkbox,
-                  habit.completed && { backgroundColor: '#4CAF50', borderColor: '#4CAF50' }
-                ]}
+                key={habit.id}
+                style={styles.habitCard}
+                onPress={() => router.push({ pathname: "/(screens)/habit-details", params: { id: habit.id } })}
+                activeOpacity={0.7}
               >
-                {habit.completed && <Ionicons name="checkmark" size={16} color="#fff" />}
+                <View style={[styles.habitColorIndicator, { backgroundColor: categoryData.color }]} />
+                <View style={styles.habitInfo}>
+                  <Text style={[styles.habitName, habit.completed && styles.habitNameCompleted]}>
+                    {habit.name}
+                  </Text>
+                  <View style={styles.habitMetaRow}>
+                    <View style={styles.metaWithStreak}>
+                      <Ionicons name="time-outline" size={12} color={Colors.textMuted} style={{ marginRight: 4 }} />
+                      <Text style={styles.habitMeta}>{habit.meta}</Text>
+                    </View>
+                    <View style={styles.streakBadge}>
+                      <MaterialCommunityIcons name="fire" size={14} color={Colors.warning} />
+                      <Text style={styles.streakText}>{getHabitStats(habit.id).currentStreak}</Text>
+                    </View>
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => toggleHabit(habit.id)}
+                  style={[
+                    styles.checkbox,
+                    habit.completed && { backgroundColor: Colors.success, borderColor: Colors.success }
+                  ]}
+                >
+                  {habit.completed && <Ionicons name="checkmark" size={16} color="#fff" />}
+                </TouchableOpacity>
               </TouchableOpacity>
-            </TouchableOpacity>
-          ))}
+            );
+          })}
         </View>
       </ScrollView>
 
-      {/* Floating Action Button */}
       <TouchableOpacity
-        style={[styles.fab, { bottom: insets.bottom + 20 }]}
+        style={[styles.fab, { bottom: Platform.OS === 'ios' ? 110 : 90 }]}
         onPress={() => router.push('/(screens)/add-habit')}
         activeOpacity={0.8}
       >
@@ -129,23 +138,6 @@ const Home = () => {
   );
 };
 
-const getCategoryColor = (category: string) => {
-  switch (category?.toUpperCase()) {
-    case 'HEALTH':
-      return '#4CAF50'; // Green
-    case 'WORK':
-      return '#FF9800'; // Orange
-    case 'MIND':
-      return '#9C27B0'; // Purple
-    case 'SOCIAL':
-      return '#2196F3'; // Blue
-    case 'FINANCE':
-      return '#FFD700'; // Gold
-    default:
-      return '#607D8B'; // Blue Grey
-  }
-};
-
 export default Home;
 
 const styles = StyleSheet.create({
@@ -153,7 +145,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
   },
   header: {
     flexDirection: 'row',
@@ -183,9 +175,9 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#4CAF50',
+    backgroundColor: Colors.success,
     borderWidth: 2,
-    borderColor: '#1a1a2e',
+    borderColor: Colors.background,
   },
   greeting: {
     fontSize: 22,
@@ -194,7 +186,7 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: Colors.textSecondary,
   },
   logoutButton: {
     width: 40,
@@ -208,10 +200,10 @@ const styles = StyleSheet.create({
     marginBottom: 25,
   },
   progressCard: {
-    borderRadius: 20,
+    borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(33, 150, 243, 0.3)',
+    borderColor: 'rgba(255,255,255,0.05)',
   },
   progressContent: {
     flexDirection: 'row',
@@ -226,7 +218,7 @@ const styles = StyleSheet.create({
   },
   progressSubtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+    color: Colors.textSecondary,
   },
   progressRingContainer: {
     width: 70,
@@ -249,17 +241,17 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   motivationSection: {
-    marginBottom: 30,
-    paddingHorizontal: 10,
+    marginBottom: 32,
   },
   quote: {
     fontSize: 16,
     fontStyle: 'italic',
-    color: 'rgba(255,255,255,0.8)',
+    color: Colors.textSecondary,
     textAlign: 'left',
-    borderLeftWidth: 3,
-    borderLeftColor: '#2196F3',
-    paddingLeft: 15,
+    borderLeftWidth: 4,
+    borderLeftColor: Colors.primary,
+    paddingLeft: 16,
+    lineHeight: 24,
   },
   habitsHeader: {
     flexDirection: 'row',
@@ -274,17 +266,20 @@ const styles = StyleSheet.create({
   },
   viewAllText: {
     fontSize: 14,
-    color: '#2196F3',
+    color: Colors.accent,
     fontWeight: '600',
   },
-  habitList: {},
+  habitList: {
+    gap: 12,
+  },
   habitCard: {
     flexDirection: 'row',
-    backgroundColor: '#2e3a59',
-    borderRadius: 16,
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
     padding: 16,
-    marginBottom: 12,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.02)',
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -299,9 +294,9 @@ const styles = StyleSheet.create({
   },
   habitColorIndicator: {
     width: 4,
-    height: 40,
+    height: 36,
     borderRadius: 2,
-    marginRight: 15,
+    marginRight: 16,
   },
   habitInfo: {
     flex: 1,
@@ -314,22 +309,43 @@ const styles = StyleSheet.create({
   },
   habitNameCompleted: {
     textDecorationLine: 'line-through',
-    color: 'rgba(255,255,255,0.4)',
+    color: Colors.textMuted,
   },
   habitMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  metaWithStreak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
   },
   habitMeta: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: Colors.textSecondary,
+  },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,152,0,0.1)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    marginLeft: 10,
+  },
+  streakText: {
+    color: Colors.warning,
+    fontSize: 11,
+    fontWeight: 'bold',
+    marginLeft: 4,
   },
   checkbox: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 10,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: 'rgba(255,255,255,0.15)',
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 10,
@@ -337,22 +353,16 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 20,
-    backgroundColor: '#2196F3',
+    backgroundColor: Colors.primary,
     width: 56,
     height: 56,
     borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#2196F3',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.4,
-        shadowRadius: 12,
-      },
-      android: {
-        elevation: 8,
-      },
-    }),
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
+    elevation: 10,
   },
 });

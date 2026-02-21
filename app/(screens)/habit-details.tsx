@@ -1,31 +1,36 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHabits } from '../../context/HabitContext';
+import { useHabits } from '@/context/HabitContext';
+import { Colors, CategoryStyles } from '@/constants/Theme';
 
 const HabitDetailsScreen = () => {
     const { id } = useLocalSearchParams();
     const router = useRouter();
     const insets = useSafeAreaInsets();
-    const { habits } = useHabits();
+    const { habits, getHabitStats, toggleHabit } = useHabits();
 
     const habit = habits.find((h) => h.id === id);
+    const stats = habit ? getHabitStats(habit.id) : { currentStreak: 0, totalCompletions: 0 };
 
     if (!habit) {
         return (
             <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
                 <Text style={{ color: '#fff', fontSize: 18 }}>Habit not found</Text>
                 <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
-                    <Text style={{ color: '#2196F3', fontSize: 16, fontWeight: '600' }}>Go Back</Text>
+                    <Text style={{ color: Colors.primary, fontSize: 16, fontWeight: '600' }}>Go Back</Text>
                 </TouchableOpacity>
             </View>
         );
     }
 
+    const { color } = CategoryStyles[habit.category as keyof typeof CategoryStyles] || { color: Colors.primary };
+
     return (
         <View style={styles.container}>
+            <Stack.Screen options={{ headerShown: false }} />
             {/* Header */}
             <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
@@ -46,10 +51,10 @@ const HabitDetailsScreen = () => {
                 <View style={styles.habitInfoContainer}>
                     <View style={styles.imageWrapper}>
                         <Image
-                            source={require('../../assets/images/Meditation.jpg')}
+                            source={require('../../assets/images/favicon.png')}
                             style={styles.habitImage}
                         />
-                        <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(habit.category) }]}>
+                        <View style={[styles.categoryBadge, { backgroundColor: color }]}>
                             <Text style={styles.categoryBadgeText}>{habit.category}</Text>
                         </View>
                     </View>
@@ -58,63 +63,59 @@ const HabitDetailsScreen = () => {
 
                     <View style={styles.statsContainer}>
                         <View style={styles.statCard}>
-                            <Text style={styles.statValue}>12 days</Text>
+                            <Text style={styles.statValue}>{stats.currentStreak} days</Text>
                             <Text style={styles.statLabel}>STREAK</Text>
                         </View>
                         <View style={styles.statCard}>
-                            <Text style={styles.statValue}>84</Text>
+                            <Text style={styles.statValue}>{stats.totalCompletions}</Text>
                             <Text style={styles.statLabel}>TOTAL</Text>
                         </View>
                         <View style={styles.statCard}>
-                            <Text style={styles.statValue}>92%</Text>
-                            <Text style={styles.statLabel}>SUCCESS</Text>
+                            <Text style={styles.statValue}>{habit.completed ? 'Done!' : 'Todo'}</Text>
+                            <Text style={styles.statLabel}>STATUS</Text>
                         </View>
                     </View>
                 </View>
 
-                {/* Last 7 Days Activity */}
+                {/* Activity Summary */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Last 7 Days</Text>
+                    <Text style={styles.sectionTitle}>Activity Summary</Text>
                     <View style={styles.activityCard}>
                         <View style={styles.activityHeader}>
                             <View>
-                                <Text style={styles.activityScoreValue}>85%</Text>
-                                <Text style={styles.activityScoreLabel}>Activity Score</Text>
+                                <Text style={[styles.activityScoreValue, { color }]}>{stats.totalCompletions}</Text>
+                                <Text style={styles.activityScoreLabel}>Lifetime Completions</Text>
                             </View>
                             <View style={styles.activityLegend}>
-                                <Text style={styles.activityScoreChange}>+5% this week</Text>
+                                <Text style={styles.activityScoreChange}>Level Up Ready!</Text>
                             </View>
                         </View>
 
-                        <View style={styles.barChartContainer}>
-                            {[40, 60, 45, 80, 55, 90, 85].map((h, i) => (
-                                <View key={i} style={styles.barWrapper}>
-                                    <View style={[styles.bar, { height: h }]} />
-                                    <Text style={styles.barLabel}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</Text>
-                                </View>
-                            ))}
-                        </View>
-
-                        <TouchableOpacity style={styles.checkinButton}>
-                            <Ionicons name="checkmark-circle" size={22} color="#FFF" />
-                            <Text style={styles.checkinButtonText}>Check-in Today</Text>
+                        <TouchableOpacity
+                            style={[styles.checkinButton, { backgroundColor: habit.completed ? Colors.success : Colors.primary }]}
+                            onPress={() => toggleHabit(habit.id)}
+                        >
+                            <Ionicons name={habit.completed ? "checkmark-circle" : "radio-button-off"} size={22} color="#FFF" />
+                            <Text style={styles.checkinButtonText}>
+                                {habit.completed ? 'Completed for Today' : 'Mark as Done'}
+                            </Text>
                         </TouchableOpacity>
                     </View>
                 </View>
 
-                {/* Focus Areas */}
+                {/* Insights */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Focus Areas</Text>
+                    <Text style={styles.sectionTitle}>Insights</Text>
                     <View style={styles.focusList}>
                         <FocusItem
                             title="Consistency"
-                            desc="Keep your streak alive"
-                            completed={true}
+                            desc={stats.currentStreak > 0 ? `You have a ${stats.currentStreak} day streak!` : "Start your streak today!"}
+                            completed={stats.currentStreak > 0}
                         />
                         <FocusItem
-                            title="Mindfulness"
-                            desc="Stay present during habit"
-                            completed={false}
+                            title="Dedication"
+                            desc={`You've completed this ${stats.totalCompletions} times.`}
+                            completed={stats.totalCompletions > 5}
                         />
                     </View>
                 </View>
@@ -128,7 +129,7 @@ const FocusItem = ({ title, desc, completed }: { title: string, desc: string, co
         <Ionicons
             name={completed ? "checkmark-circle" : "radio-button-off"}
             size={24}
-            color={completed ? "#4CAF50" : "rgba(255,255,255,0.2)"}
+            color={completed ? Colors.success : "rgba(255,255,255,0.2)"}
         />
         <View style={styles.focusAreaTextContent}>
             <Text style={styles.focusAreaTitle}>{title}</Text>
@@ -137,21 +138,10 @@ const FocusItem = ({ title, desc, completed }: { title: string, desc: string, co
     </TouchableOpacity>
 );
 
-const getCategoryColor = (category: string) => {
-    switch (category?.toUpperCase()) {
-        case 'HEALTH': return '#4CAF50';
-        case 'WORK': return '#FF9800';
-        case 'MIND': return '#9C27B0';
-        case 'SOCIAL': return '#2196F3';
-        case 'FINANCE': return '#FFD700';
-        default: return '#607D8B';
-    }
-};
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#1a1a2e',
+        backgroundColor: Colors.background,
     },
     header: {
         flexDirection: 'row',
@@ -197,7 +187,7 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 12,
         borderWidth: 2,
-        borderColor: '#1a1a2e',
+        borderColor: Colors.background,
     },
     categoryBadgeText: {
         color: '#fff',
@@ -211,7 +201,7 @@ const styles = StyleSheet.create({
         marginBottom: 5,
     },
     habitFrequency: {
-        color: 'rgba(255,255,255,0.5)',
+        color: Colors.textSecondary,
         fontSize: 16,
         marginBottom: 25,
     },
@@ -222,7 +212,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
     },
     statCard: {
-        backgroundColor: 'rgba(255,255,255,0.05)',
+        backgroundColor: Colors.surface,
         borderRadius: 20,
         padding: 15,
         alignItems: 'center',
@@ -236,7 +226,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
     },
     statLabel: {
-        color: 'rgba(255,255,255,0.4)',
+        color: Colors.textMuted,
         fontSize: 10,
         fontWeight: 'bold',
         marginTop: 4,
@@ -252,7 +242,7 @@ const styles = StyleSheet.create({
         marginBottom: 15,
     },
     activityCard: {
-        backgroundColor: 'rgba(255,255,255,0.05)',
+        backgroundColor: Colors.surface,
         borderRadius: 24,
         padding: 20,
         borderWidth: 1,
@@ -268,44 +258,19 @@ const styles = StyleSheet.create({
         paddingTop: 4,
     },
     activityScoreValue: {
-        color: '#2196F3',
         fontSize: 32,
         fontWeight: 'bold',
     },
     activityScoreLabel: {
-        color: 'rgba(255,255,255,0.4)',
+        color: Colors.textSecondary,
         fontSize: 14,
     },
     activityScoreChange: {
-        color: '#4CAF50',
+        color: Colors.success,
         fontSize: 13,
         fontWeight: '600',
     },
-    barChartContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-end',
-        height: 100,
-        marginBottom: 20,
-        paddingHorizontal: 5,
-    },
-    barWrapper: {
-        alignItems: 'center',
-    },
-    bar: {
-        width: 12,
-        backgroundColor: '#2196F3',
-        borderRadius: 6,
-        opacity: 0.8,
-    },
-    barLabel: {
-        color: 'rgba(255,255,255,0.3)',
-        fontSize: 10,
-        marginTop: 8,
-        fontWeight: 'bold',
-    },
     checkinButton: {
-        backgroundColor: '#2196F3',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -340,7 +305,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     focusAreaDescription: {
-        color: 'rgba(255,255,255,0.4)',
+        color: Colors.textSecondary,
         fontSize: 13,
         marginTop: 2,
     },

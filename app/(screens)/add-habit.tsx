@@ -1,19 +1,13 @@
+
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Switch, Alert, Platform } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHabits } from '../../context/HabitContext';
+import { useHabits } from '@/context/HabitContext';
 
-const categories = [
-    { name: 'Health', icon: 'heart', color: '#4CAF50' },
-    { name: 'Work', icon: 'briefcase', color: '#FF9800' },
-    { name: 'Mind', icon: 'brain', color: '#9C27B0' },
-    { name: 'Social', icon: 'account-group', color: '#2196F3' },
-    { name: 'Finance', icon: 'currency-usd', color: '#FFD700' },
-    { name: 'Hobby', icon: 'gamepad-variant', color: '#FF5722' },
-];
+import { CategoryStyles, Colors } from '@/constants/Theme';
 
 const colors = [
     '#FF6347', '#FFD700', '#ADFF2F', '#6495ED',
@@ -24,12 +18,12 @@ export default function AddNewHabitScreen() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const { addHabit } = useHabits();
-    const [habitName, setHabitName] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('');
-    const [selectedFrequency, setSelectedFrequency] = useState('Daily');
-    const [timeReminderEnabled, setTimeReminderEnabled] = useState(false);
-    const [timeReminder, setTimeReminder] = useState('08:00 AM');
-    const [selectedColor, setSelectedColor] = useState('#6495ED');
+    const [habitName, setHabitName] = useState<string>('');
+    const [selectedCategory, setSelectedCategory] = useState<string>('');
+    const [selectedFrequency, setSelectedFrequency] = useState<string>('Daily');
+    const [timeReminderEnabled, setTimeReminderEnabled] = useState<boolean>(false);
+    const [timeReminder, setTimeReminder] = useState<string>('08:00 AM');
+    const [selectedColor, setSelectedColor] = useState<string>('#6495ED');
 
     const handleCreateHabit = () => {
         if (!habitName.trim()) {
@@ -47,10 +41,12 @@ export default function AddNewHabitScreen() {
             category: selectedCategory.toUpperCase(),
             meta: `${selectedFrequency}${timeReminderEnabled ? ` • ${timeReminder}` : ''}`,
             completed: false,
+            color: selectedColor,
+            history: [],
         };
 
         addHabit(newHabit);
-        router.replace('/(tabs)/home');
+        router.replace('/home');
     };
 
     const handleClose = () => {
@@ -58,7 +54,7 @@ export default function AddNewHabitScreen() {
     };
 
     return (
-        <LinearGradient colors={['#1a1a2e', '#16213e', '#0f3460']} style={styles.container}>
+        <LinearGradient colors={Colors.gradient} style={styles.container}>
             <Stack.Screen
                 options={{
                     headerShown: false,
@@ -94,25 +90,25 @@ export default function AddNewHabitScreen() {
                 <View style={styles.section}>
                     <Text style={styles.label}>CHOOSE CATEGORY</Text>
                     <View style={styles.categoryGrid}>
-                        {categories.map((category) => (
+                        {Object.entries(CategoryStyles).map(([key, style]) => (
                             <TouchableOpacity
-                                key={category.name}
+                                key={key}
                                 style={[
                                     styles.categoryChip,
-                                    selectedCategory === category.name && { backgroundColor: category.color, borderColor: category.color },
+                                    selectedCategory === key && { backgroundColor: style.color, borderColor: style.color },
                                 ]}
-                                onPress={() => setSelectedCategory(category.name)}>
+                                onPress={() => setSelectedCategory(key)}>
                                 <MaterialCommunityIcons
-                                    name={category.icon as any}
+                                    name={style.icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']}
                                     size={22}
-                                    color={selectedCategory === category.name ? '#fff' : 'rgba(255,255,255,0.5)'}
+                                    color={selectedCategory === key ? '#fff' : 'rgba(255,255,255,0.5)'}
                                 />
                                 <Text
                                     style={[
                                         styles.categoryText,
-                                        selectedCategory === category.name && styles.selectedCategoryText,
+                                        selectedCategory === key && styles.selectedCategoryText,
                                     ]}>
-                                    {category.name}
+                                    {key.charAt(0) + key.slice(1).toLowerCase()}
                                 </Text>
                             </TouchableOpacity>
                         ))}

@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Dimensions } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Svg, Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Colors } from '@/constants/Theme';
 
 // --- Types ---
 
@@ -14,7 +15,7 @@ interface Achievement {
     icon: keyof typeof Ionicons.glyphMap;
     earned: boolean;
     earnedDate?: string;
-    progress?: number; // 0-100 for ongoing
+    progress?: number;
     maxProgress?: number;
 }
 
@@ -135,7 +136,6 @@ const CircularProgress = ({
     return (
         <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                {/* Background Circle */}
                 <Circle
                     stroke="rgba(255, 255, 255, 0.1)"
                     cx={size / 2}
@@ -144,9 +144,8 @@ const CircularProgress = ({
                     strokeWidth={strokeWidth}
                     fill="none"
                 />
-                {/* Progress Circle (Rotated to start from top) */}
                 <Circle
-                    stroke="#4facfe"
+                    stroke={Colors.accent}
                     cx={size / 2}
                     cy={size / 2}
                     r={radius}
@@ -159,7 +158,6 @@ const CircularProgress = ({
                     origin={`${size / 2}, ${size / 2}`}
                 />
             </Svg>
-            {/* Center Content */}
             <View style={styles.circularContent}>
                 <Text style={styles.levelText}>{MOCK_USER_LEVEL.currentLevel}</Text>
                 <Text style={styles.levelLabel}>LEVEL</Text>
@@ -171,10 +169,7 @@ const CircularProgress = ({
 const AchievementsScreen = () => {
     const router = useRouter();
 
-    // --- Derived Calculations ---
-
     const levelProgress = useMemo(() => {
-        // XP progress within current level
         return Math.min(100, Math.max(0, (MOCK_USER_LEVEL.currentXP / MOCK_USER_LEVEL.xpForNextLevel) * 100));
     }, []);
 
@@ -196,7 +191,6 @@ const AchievementsScreen = () => {
 
     return (
         <View style={styles.container}>
-            {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()}>
                     <Ionicons name="arrow-back" size={24} color="#fff" />
@@ -208,8 +202,6 @@ const AchievementsScreen = () => {
             </View>
 
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-
-                {/* Level Ring Section */}
                 <View style={styles.levelSection}>
                     <CircularProgress progress={levelProgress} size={150} strokeWidth={12} />
                     <View style={styles.levelInfo}>
@@ -219,14 +211,13 @@ const AchievementsScreen = () => {
                     </View>
                 </View>
 
-                {/* Season Progress */}
                 <View style={styles.sectionContainer}>
                     <View style={styles.sectionHeader}>
                         <Text style={styles.sectionTitle}>Season Progress</Text>
                         <Text style={styles.seasonTime}>{MOCK_SEASON.daysRemaining} days left</Text>
                     </View>
                     <View style={styles.seasonCard}>
-                        <View style={styles.seasonHeader}>
+                        <View style={styles.seasonCardHeader}>
                             <Text style={styles.seasonName}>{MOCK_SEASON.name}</Text>
                             <Text style={styles.seasonXP}>{MOCK_SEASON.currentXP} / {MOCK_SEASON.maxXP} XP</Text>
                         </View>
@@ -234,14 +225,13 @@ const AchievementsScreen = () => {
                     </View>
                 </View>
 
-                {/* Unlocked Badges */}
                 <View style={styles.sectionContainer}>
                     <Text style={styles.sectionTitle}>Recent Badges</Text>
                     <View style={styles.badgesGrid}>
                         {unlockedAchievements.map((achievement) => (
                             <View key={achievement.id} style={styles.badgeCard}>
                                 <View style={styles.badgeIconContainer}>
-                                    <Ionicons name={achievement.icon} size={32} color="#FFD700" />
+                                    <Ionicons name={achievement.icon} size={32} color={Colors.warning} />
                                 </View>
                                 <Text style={styles.badgeTitle}>{achievement.title}</Text>
                                 <Text style={styles.badgeDate}>{achievement.earnedDate}</Text>
@@ -250,7 +240,6 @@ const AchievementsScreen = () => {
                     </View>
                 </View>
 
-                {/* Locked Achievements */}
                 <View style={styles.sectionContainer}>
                     <Text style={styles.sectionTitle}>Locked</Text>
                     {lockedAchievements.map((achievement) => {
@@ -261,7 +250,7 @@ const AchievementsScreen = () => {
                         return (
                             <View key={achievement.id} style={styles.lockedCard}>
                                 <View style={[styles.badgeIconContainer, styles.lockedIconContainer]}>
-                                    <Ionicons name="lock-closed" size={24} color="#889eb5" />
+                                    <Ionicons name="lock-closed" size={24} color={Colors.textMuted} />
                                 </View>
                                 <View style={styles.lockedInfo}>
                                     <Text style={styles.lockedTitle}>{achievement.title}</Text>
@@ -279,7 +268,6 @@ const AchievementsScreen = () => {
                         );
                     })}
                 </View>
-
             </ScrollView>
         </View>
     );
@@ -290,7 +278,7 @@ export default AchievementsScreen;
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0A1C3C',
+        backgroundColor: Colors.background,
     },
     header: {
         flexDirection: 'row',
@@ -306,7 +294,7 @@ const styles = StyleSheet.create({
         color: '#fff',
     },
     scrollContent: {
-        paddingBottom: 40,
+        paddingBottom: 100,
     },
     levelSection: {
         alignItems: 'center',
@@ -324,7 +312,7 @@ const styles = StyleSheet.create({
     },
     levelLabel: {
         fontSize: 12,
-        color: '#889eb5',
+        color: Colors.textSecondary,
         letterSpacing: 1,
     },
     levelInfo: {
@@ -334,7 +322,7 @@ const styles = StyleSheet.create({
     tierText: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#4facfe',
+        color: Colors.accent,
         marginBottom: 5,
     },
     xpText: {
@@ -344,7 +332,7 @@ const styles = StyleSheet.create({
     },
     xpRemainingText: {
         fontSize: 14,
-        color: '#889eb5',
+        color: Colors.textSecondary,
     },
     sectionContainer: {
         paddingHorizontal: 20,
@@ -363,14 +351,14 @@ const styles = StyleSheet.create({
     },
     seasonTime: {
         fontSize: 14,
-        color: '#4facfe',
+        color: Colors.accent,
     },
     seasonCard: {
-        backgroundColor: '#162544',
+        backgroundColor: Colors.surface,
         borderRadius: 16,
         padding: 20,
     },
-    seasonHeader: {
+    seasonCardHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         marginBottom: 10,
@@ -382,11 +370,11 @@ const styles = StyleSheet.create({
     },
     seasonXP: {
         fontSize: 14,
-        color: '#889eb5',
+        color: Colors.textSecondary,
     },
     progressBarBackground: {
         height: 8,
-        backgroundColor: '#0A1C3C',
+        backgroundColor: Colors.background,
         borderRadius: 4,
         overflow: 'hidden',
     },
@@ -400,7 +388,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
     },
     badgeCard: {
-        backgroundColor: '#162544',
+        backgroundColor: Colors.surface,
         width: '48%',
         borderRadius: 16,
         padding: 15,
@@ -411,7 +399,7 @@ const styles = StyleSheet.create({
         width: 60,
         height: 60,
         borderRadius: 30,
-        backgroundColor: 'rgba(255, 215, 0, 0.1)', // Gold tint
+        backgroundColor: 'rgba(255, 215, 0, 0.1)',
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: 10,
@@ -426,19 +414,17 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
     badgeDate: {
-        color: '#889eb5',
+        color: Colors.textSecondary,
         fontSize: 12,
     },
     lockedCard: {
-        backgroundColor: '#162544',
+        backgroundColor: Colors.surface,
         borderRadius: 16,
         padding: 15,
         flexDirection: 'row',
         alignItems: 'center',
         marginBottom: 15,
-        opacity: 0.8, // Slight fade for locked look
-        borderWidth: 1,
-        borderColor: 'transparent',
+        opacity: 0.8,
     },
     lockedIconContainer: {
         backgroundColor: 'rgba(255, 255, 255, 0.05)',
@@ -452,13 +438,13 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     lockedTitle: {
-        color: '#ccc', // Grayer title
+        color: '#ccc',
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 4,
     },
     lockedDesc: {
-        color: '#667',
+        color: Colors.textMuted,
         fontSize: 12,
         marginBottom: 8,
     },
@@ -469,18 +455,18 @@ const styles = StyleSheet.create({
     miniProgressBarBg: {
         flex: 1,
         height: 4,
-        backgroundColor: '#0A1C3C',
+        backgroundColor: Colors.background,
         borderRadius: 2,
         marginRight: 10,
         overflow: 'hidden',
     },
     miniProgressBarFill: {
         height: '100%',
-        backgroundColor: '#4facfe',
+        backgroundColor: Colors.accent,
         borderRadius: 2,
     },
     progressText: {
-        color: '#889eb5',
+        color: Colors.textSecondary,
         fontSize: 10,
     },
 });
