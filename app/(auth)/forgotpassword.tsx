@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
     View,
     Text,
@@ -12,12 +12,16 @@ import {
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
+import { useTheme } from '@/context/ThemeContext';
 
 const ForgotPasswordScreen: React.FC = () => {
     const router = useRouter();
+    const { colors } = useTheme();
     const [email, setEmail] = useState<string>('');
     const [emailError, setEmailError] = useState<string>('');
     const [resetLinkSent, setResetLinkSent] = useState<boolean>(false);
+
+    const styles = useMemo(() => getStyles(colors), [colors]);
 
     const validateEmail = (email: string) => {
         if (!email) {
@@ -49,7 +53,7 @@ const ForgotPasswordScreen: React.FC = () => {
 
     return (
         <LinearGradient
-            colors={['#1a1a2e', '#132a47']}
+            colors={colors.gradient as any}
             style={styles.container}
         >
             <KeyboardAvoidingView
@@ -58,11 +62,11 @@ const ForgotPasswordScreen: React.FC = () => {
             >
                 <ScrollView contentContainerStyle={styles.scrollContent}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                        <Ionicons name="arrow-back" size={24} color="#e0e0e0" />
+                        <Ionicons name="arrow-back" size={24} color={colors.text} />
                     </TouchableOpacity>
 
                     <View style={styles.header}>
-                        <FontAwesome name="check-circle" size={60} color="#0f4c75" style={styles.appIcon} />
+                        <FontAwesome name="check-circle" size={60} color={colors.primary} style={styles.appIcon} />
                         <Text style={styles.title}>Reset your password</Text>
                         <Text style={styles.subtitle}>We’ll send you a link to reset your password.</Text>
                     </View>
@@ -71,7 +75,7 @@ const ForgotPasswordScreen: React.FC = () => {
                         <TextInput
                             style={[styles.input, emailError ? styles.inputError : null]}
                             placeholder="Enter your email"
-                            placeholderTextColor="#888"
+                            placeholderTextColor={colors.textMuted}
                             value={email}
                             onChangeText={(text) => {
                                 setEmail(text);
@@ -99,7 +103,7 @@ const ForgotPasswordScreen: React.FC = () => {
     );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
     container: {
         flex: 1,
     },
@@ -128,13 +132,13 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 32,
         fontWeight: 'bold',
-        color: '#e0e0e0',
+        color: colors.text,
         marginBottom: 10,
         textAlign: 'center',
     },
     subtitle: {
         fontSize: 18,
-        color: '#b0b0b0',
+        color: colors.textSecondary,
         textAlign: 'center',
         lineHeight: 24,
     },
@@ -143,8 +147,8 @@ const styles = StyleSheet.create({
         marginBottom: 30,
     },
     input: {
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        color: '#e0e0e0',
+        backgroundColor: colors.surface,
+        color: colors.text,
         paddingHorizontal: 18,
         paddingVertical: 14,
         borderRadius: 8,
@@ -153,18 +157,18 @@ const styles = StyleSheet.create({
         width: '100%',
     },
     errorText: {
-        color: '#ff6b6b',
+        color: colors.error,
         fontSize: 12,
         marginBottom: 10,
         textAlign: 'left',
         alignSelf: 'flex-start',
     },
     inputError: {
-        borderColor: '#ff6b6b',
+        borderColor: colors.error,
         borderWidth: 1,
     },
     sendButton: {
-        backgroundColor: '#0f4c75',
+        backgroundColor: colors.primary,
         paddingVertical: 16,
         paddingHorizontal: 30,
         borderRadius: 8,
@@ -173,7 +177,7 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     sendButtonDisabled: {
-        backgroundColor: '#0f4c75a0',
+        backgroundColor: colors.primary + '80',
     },
     sendButtonText: {
         color: '#ffffff',
@@ -182,4 +186,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default ForgotPasswordScreen; 
+export default ForgotPasswordScreen;

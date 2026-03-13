@@ -1,4 +1,4 @@
-export const Colors = {
+export const DarkTheme = {
     primary: '#2196F3',
     secondary: '#16213e',
     background: '#1a1a2e',
@@ -12,6 +12,23 @@ export const Colors = {
     accent: '#00D2FF',
     gradient: ['#1a1a2e', '#16213e', '#0f3460'] as const,
 };
+
+export const LightTheme = {
+    primary: '#2196F3',
+    secondary: '#f0f0f5',
+    background: '#f8f9fa',
+    surface: '#ffffff',
+    text: '#1a1a2e',
+    textSecondary: 'rgba(0,0,0,0.5)',
+    textMuted: 'rgba(0,0,0,0.3)',
+    success: '#4CAF50',
+    error: '#FF5252',
+    warning: '#FF9800',
+    accent: '#00D2FF',
+    gradient: ['#f8f9fa', '#e9ecef', '#dee2e6'] as const,
+};
+
+export const Colors = DarkTheme;
 
 export const CategoryStyles = {
     HEALTH: { color: '#4CAF50', icon: 'heart' as const },

@@ -1,7 +1,8 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, Dimensions, FlatList, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import { useTheme } from '@/context/ThemeContext';
 
 const { width } = Dimensions.get('window');
 
@@ -35,8 +36,11 @@ const slides: OnboardingSlide[] = [
 
 const OnboardingScreen = () => {
   const router = useRouter();
+  const { colors } = useTheme();
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef<FlatList<OnboardingSlide> | null>(null);
+
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const handleSkip = () => {
     router.replace('/(auth)/login');
@@ -66,7 +70,7 @@ const OnboardingScreen = () => {
 
   return (
     <LinearGradient
-      colors={['#0A1C3C', '#000000']}
+      colors={colors.gradient as any}
       style={styles.container}
     >
       <TouchableOpacity onPress={handleSkip} style={styles.skipButton}>
@@ -120,7 +124,7 @@ const OnboardingScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'space-between',
@@ -135,7 +139,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   skipButtonText: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -161,14 +165,14 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   headline: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 32,
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 10,
   },
   subtitle: {
-    color: '#CCCCCC',
+    color: colors.textSecondary,
     fontSize: 16,
     textAlign: 'center',
     lineHeight: 24,
@@ -182,14 +186,14 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#4A5B79',
+    backgroundColor: colors.surface,
     marginHorizontal: 4,
   },
   activeDot: {
-    backgroundColor: '#347AF0',
+    backgroundColor: colors.primary,
   },
   primaryButton: {
-    backgroundColor: '#347AF0',
+    backgroundColor: colors.primary,
     width: width * 0.8,
     paddingVertical: 15,
     borderRadius: 10,
@@ -197,7 +201,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: '#ffffff',
     fontSize: 18,
     fontWeight: 'bold',
   },
@@ -205,7 +209,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   secondaryButtonText: {
-    color: '#CCCCCC',
+    color: colors.textSecondary,
     fontSize: 16,
   },
   textFlatList: {

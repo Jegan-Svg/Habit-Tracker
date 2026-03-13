@@ -2,49 +2,40 @@ import React, { useState, useMemo } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Switch, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '@/context/ThemeContext';
 
-// --- Types ---
-interface UserProfile {
-    name: string;
-    joinYear: number;
-    avatarUrl: any; // Using require() for local assets, string for remote
-    tier: string;
-}
+import { useMockData } from '@/hooks/useMockData';
+import { UserProfile, UserPreferences } from '@/constants/mog_data';
 
-interface UserPreferences {
-    theme: 'Dark' | 'Light' | 'System';
-    remindersEnabled: boolean;
-}
-
-// --- Mock Data ---
-const MOCK_USER_PROFILE: UserProfile = {
-    name: 'Alex Rivera',
-    joinYear: 2023,
-    avatarUrl: require('../../assets/images/favicon.png'), // Placeholder
-    tier: 'Habit Master',
-};
-
-// --- Components ---
 
 const SettingsScreen = () => {
     const router = useRouter();
+    const { colors, isDarkMode, toggleTheme } = useTheme();
+    const { userProfile } = useMockData();
 
     // --- State ---
     const [preferences, setPreferences] = useState<UserPreferences>({
-        theme: 'Dark',
+        theme: isDarkMode ? 'Dark' : 'Light',
         remindersEnabled: false,
     });
 
+    const styles = useMemo(() => getStyles(colors), [colors]);
+
     // --- Derived Values ---
     const userSubtitle = useMemo(() => {
-        return `${MOCK_USER_PROFILE.tier} since ${MOCK_USER_PROFILE.joinYear}`;
-    }, []);
+        return `${userProfile.tier} since ${userProfile.joinYear}`;
+    }, [userProfile]);
 
     const exportFormats = useMemo(() => ['CSV', 'JSON'], []);
 
     // --- Handlers ---
     const toggleReminders = () => {
         setPreferences(prev => ({ ...prev, remindersEnabled: !prev.remindersEnabled }));
+    };
+
+    const handleThemeToggle = () => {
+        toggleTheme();
+        setPreferences(prev => ({ ...prev, theme: !isDarkMode ? 'Dark' : 'Light' }));
     };
 
     const handleSignOut = () => {
@@ -75,7 +66,7 @@ const SettingsScreen = () => {
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                    <Ionicons name="arrow-back" size={24} color="#fff" />
+                    <Ionicons name="arrow-back" size={24} color={colors.text} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Settings</Text>
                 <View style={styles.headerRightPlaceholder} />
@@ -86,9 +77,9 @@ const SettingsScreen = () => {
                 {/* User Profile */}
                 <View style={styles.profileSection}>
                     <View style={styles.avatarContainer}>
-                        <Image source={MOCK_USER_PROFILE.avatarUrl} style={styles.avatar} />
+                        <Image source={userProfile.avatarUrl} style={styles.avatar} />
                     </View>
-                    <Text style={styles.userName}>{MOCK_USER_PROFILE.name}</Text>
+                    <Text style={styles.userName}>{userProfile.name}</Text>
                     <Text style={styles.userSubtitle}>{userSubtitle}</Text>
                 </View>
 
@@ -96,30 +87,30 @@ const SettingsScreen = () => {
                 <View style={styles.sectionContainer}>
                     <Text style={styles.sectionTitle}>Personalization</Text>
 
-                    <TouchableOpacity style={styles.settingRow} onPress={() => navigateTo('theme')}>
+                    <TouchableOpacity style={styles.settingRow} onPress={handleThemeToggle}>
                         <View style={styles.settingLeft}>
                             <View style={styles.iconContainer}>
-                                <Ionicons name="moon" size={20} color="#fff" />
+                                <Ionicons name="moon" size={20} color={colors.text} />
                             </View>
                             <Text style={styles.settingLabel}>Theme</Text>
                         </View>
                         <View style={styles.settingRight}>
                             <Text style={styles.settingValue}>{preferences.theme}</Text>
-                            <Ionicons name="chevron-forward" size={20} color="#556" />
+                            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
                         </View>
                     </TouchableOpacity>
 
                     <View style={styles.settingRow}>
                         <View style={styles.settingLeft}>
                             <View style={styles.iconContainer}>
-                                <Ionicons name="notifications" size={20} color="#fff" />
+                                <Ionicons name="notifications" size={20} color={colors.text} />
                             </View>
                             <Text style={styles.settingLabel}>Reminders</Text>
                         </View>
                         <Switch
-                            trackColor={{ false: "#3e3e3e", true: "#4facfe" }}
+                            trackColor={{ false: colors.surface, true: colors.primary }}
                             thumbColor={preferences.remindersEnabled ? "#fff" : "#f4f3f4"}
-                            ios_backgroundColor="#3e3e3e"
+                            ios_backgroundColor={colors.surface}
                             onValueChange={toggleReminders}
                             value={preferences.remindersEnabled}
                         />
@@ -133,34 +124,34 @@ const SettingsScreen = () => {
                     <TouchableOpacity style={styles.settingRow} onPress={() => navigateTo('export')}>
                         <View style={styles.settingLeft}>
                             <View style={styles.iconContainer}>
-                                <Ionicons name="share-outline" size={20} color="#fff" />
+                                <Ionicons name="share-outline" size={20} color={colors.text} />
                             </View>
                             <Text style={styles.settingLabel}>Export Data</Text>
                         </View>
                         <View style={styles.settingRight}>
                             <Text style={styles.settingValue}>{exportFormats.join(', ')}</Text>
-                            <Ionicons name="chevron-forward" size={20} color="#556" />
+                            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
                         </View>
                     </TouchableOpacity>
 
                     <TouchableOpacity style={styles.settingRow} onPress={() => navigateTo('privacy')}>
                         <View style={styles.settingLeft}>
                             <View style={styles.iconContainer}>
-                                <Ionicons name="lock-closed" size={20} color="#fff" />
+                                <Ionicons name="lock-closed" size={20} color={colors.text} />
                             </View>
                             <Text style={styles.settingLabel}>Privacy</Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={20} color="#556" />
+                        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
                     </TouchableOpacity>
 
                     <TouchableOpacity style={styles.settingRow} onPress={() => navigateTo('backup')}>
                         <View style={styles.settingLeft}>
                             <View style={styles.iconContainer}>
-                                <Ionicons name="cloud-upload" size={20} color="#fff" />
+                                <Ionicons name="cloud-upload" size={20} color={colors.text} />
                             </View>
                             <Text style={styles.settingLabel}>Backup</Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={20} color="#556" />
+                        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
                     </TouchableOpacity>
                 </View>
 
@@ -178,10 +169,10 @@ const SettingsScreen = () => {
 
 export default SettingsScreen;
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0A1C3C',
+        backgroundColor: colors.background,
     },
     header: {
         flexDirection: 'row',
@@ -191,7 +182,7 @@ const styles = StyleSheet.create({
         paddingTop: 50,
         paddingBottom: 20,
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(255,255,255,0.05)',
+        borderBottomColor: colors.surface,
     },
     backButton: {
         padding: 5,
@@ -199,7 +190,7 @@ const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
     },
     headerRightPlaceholder: {
         width: 34,
@@ -220,7 +211,7 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         marginBottom: 15,
         borderWidth: 3,
-        borderColor: '#162544',
+        borderColor: colors.surface,
     },
     avatar: {
         width: '100%',
@@ -230,12 +221,12 @@ const styles = StyleSheet.create({
     userName: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
         marginBottom: 5,
     },
     userSubtitle: {
         fontSize: 14,
-        color: '#889eb5',
+        color: colors.textSecondary,
     },
     sectionContainer: {
         marginBottom: 30,
@@ -244,7 +235,7 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 16,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
         marginBottom: 15,
     },
     settingRow: {
@@ -262,14 +253,16 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 10,
-        backgroundColor: 'rgba(255,255,255,0.1)',
+        backgroundColor: colors.surface,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 15,
+        borderWidth: 1,
+        borderColor: colors.background,
     },
     settingLabel: {
         fontSize: 16,
-        color: '#e0e0e0',
+        color: colors.text,
     },
     settingRight: {
         flexDirection: 'row',
@@ -277,7 +270,7 @@ const styles = StyleSheet.create({
     },
     settingValue: {
         fontSize: 14,
-        color: '#889eb5',
+        color: colors.textSecondary,
         marginRight: 10,
     },
     footerContainer: {
@@ -286,15 +279,15 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     signOutButton: {
-        backgroundColor: 'rgba(255, 82, 82, 0.1)', // Red tint
+        backgroundColor: colors.error + '20', // error tint
         paddingVertical: 16,
         borderRadius: 12,
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: 'rgba(255, 82, 82, 0.3)',
+        borderColor: colors.error + '50',
     },
     signOutText: {
-        color: '#FF5252',
+        color: colors.error,
         fontSize: 16,
         fontWeight: 'bold',
     },

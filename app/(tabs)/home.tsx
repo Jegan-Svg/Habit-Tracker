@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHabits } from '@/context/HabitContext';
-import { Colors, CategoryStyles } from '@/constants/Theme';
+import { CategoryStyles } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 const Home = () => {
   const router = useRouter();
   const { habits, toggleHabit, getHabitStats } = useHabits();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const handleLogout = () => {
     router.replace('/(auth)/login');
@@ -21,7 +25,7 @@ const Home = () => {
 
   return (
     <LinearGradient
-      colors={Colors.gradient}
+      colors={colors.gradient as any}
       style={styles.container}
     >
       <ScrollView
@@ -47,7 +51,7 @@ const Home = () => {
             </View>
           </View>
           <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Ionicons name="log-out-outline" size={22} color="#FF6B6B" />
+            <Ionicons name="log-out-outline" size={22} color={colors.error} />
           </TouchableOpacity>
         </View>
 
@@ -63,7 +67,7 @@ const Home = () => {
                 <Text style={styles.progressSubtitle}>{completedCount} of {habits.length} habits done</Text>
               </View>
               <View style={styles.progressRingContainer}>
-                <View style={[styles.progressRing, { borderColor: Colors.primary }]}>
+                <View style={[styles.progressRing, { borderColor: colors.primary }]}>
                   <Text style={styles.progressTextLarge}>{progress}%</Text>
                 </View>
               </View>
@@ -87,7 +91,7 @@ const Home = () => {
         {/* Habit Cards List */}
         <View style={styles.habitList}>
           {habits.map((habit) => {
-            const categoryData = CategoryStyles[habit.category as keyof typeof CategoryStyles] || { color: Colors.primary };
+            const categoryData = CategoryStyles[habit.category as keyof typeof CategoryStyles] || { color: colors.primary };
             return (
               <TouchableOpacity
                 key={habit.id}
@@ -102,11 +106,11 @@ const Home = () => {
                   </Text>
                   <View style={styles.habitMetaRow}>
                     <View style={styles.metaWithStreak}>
-                      <Ionicons name="time-outline" size={12} color={Colors.textMuted} style={{ marginRight: 4 }} />
+                      <Ionicons name="time-outline" size={12} color={colors.textMuted} style={{ marginRight: 4 }} />
                       <Text style={styles.habitMeta}>{habit.meta}</Text>
                     </View>
                     <View style={styles.streakBadge}>
-                      <MaterialCommunityIcons name="fire" size={14} color={Colors.warning} />
+                      <MaterialCommunityIcons name="fire" size={14} color={colors.warning} />
                       <Text style={styles.streakText}>{getHabitStats(habit.id).currentStreak}</Text>
                     </View>
                   </View>
@@ -116,7 +120,7 @@ const Home = () => {
                   onPress={() => toggleHabit(habit.id)}
                   style={[
                     styles.checkbox,
-                    habit.completed && { backgroundColor: Colors.success, borderColor: Colors.success }
+                    habit.completed && { backgroundColor: colors.success, borderColor: colors.success }
                   ]}
                 >
                   {habit.completed && <Ionicons name="checkmark" size={16} color="#fff" />}
@@ -140,7 +144,7 @@ const Home = () => {
 
 export default Home;
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -175,24 +179,24 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: Colors.success,
+    backgroundColor: colors.success,
     borderWidth: 2,
-    borderColor: Colors.background,
+    borderColor: colors.background,
   },
   greeting: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
   },
   date: {
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
   },
   logoutButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+    backgroundColor: colors.error + '20', // slight red background
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -214,11 +218,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: '#fff',
-    marginBottom: 4,
   },
   progressSubtitle: {
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: 'rgba(255,255,255,0.7)',
   },
   progressRingContainer: {
     width: 70,
@@ -246,10 +249,10 @@ const styles = StyleSheet.create({
   quote: {
     fontSize: 16,
     fontStyle: 'italic',
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     textAlign: 'left',
     borderLeftWidth: 4,
-    borderLeftColor: Colors.primary,
+    borderLeftColor: colors.primary,
     paddingLeft: 16,
     lineHeight: 24,
   },
@@ -262,11 +265,11 @@ const styles = StyleSheet.create({
   habitsTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
   },
   viewAllText: {
     fontSize: 14,
-    color: Colors.accent,
+    color: colors.accent,
     fontWeight: '600',
   },
   habitList: {
@@ -274,7 +277,7 @@ const styles = StyleSheet.create({
   },
   habitCard: {
     flexDirection: 'row',
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderRadius: 18,
     padding: 16,
     alignItems: 'center',
@@ -304,12 +307,12 @@ const styles = StyleSheet.create({
   habitName: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#fff',
+    color: colors.text,
     marginBottom: 4,
   },
   habitNameCompleted: {
     textDecorationLine: 'line-through',
-    color: Colors.textMuted,
+    color: colors.textMuted,
   },
   habitMetaRow: {
     flexDirection: 'row',
@@ -323,7 +326,7 @@ const styles = StyleSheet.create({
   },
   habitMeta: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
   },
   streakBadge: {
     flexDirection: 'row',
@@ -335,7 +338,7 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   streakText: {
-    color: Colors.warning,
+    color: colors.warning,
     fontSize: 11,
     fontWeight: 'bold',
     marginLeft: 4,
@@ -353,13 +356,13 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 20,
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
     width: 56,
     height: 56,
     borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: Colors.primary,
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.3,
     shadowRadius: 15,

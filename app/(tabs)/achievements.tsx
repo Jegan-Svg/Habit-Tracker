@@ -4,110 +4,12 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Svg, Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Colors } from '@/constants/Theme';
-
-// --- Types ---
-
-interface Achievement {
-    id: string;
-    title: string;
-    description: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    earned: boolean;
-    earnedDate?: string;
-    progress?: number;
-    maxProgress?: number;
-}
-
-interface UserLevelData {
-    currentLevel: number;
-    currentXP: number;
-    xpForNextLevel: number;
-    tier: string;
-    totalBadges: number;
-}
-
-interface SeasonData {
-    name: string;
-    currentXP: number;
-    maxXP: number;
-    daysRemaining: number;
-}
-
-// --- Mock Data ---
-
-const MOCK_USER_LEVEL: UserLevelData = {
-    currentLevel: 18,
-    currentXP: 3450,
-    xpForNextLevel: 5000,
-    tier: 'Master',
-    totalBadges: 12,
-};
-
-const MOCK_SEASON: SeasonData = {
-    name: 'Winter Season',
-    currentXP: 1250,
-    maxXP: 2500,
-    daysRemaining: 14,
-};
-
-const MOCK_ACHIEVEMENTS: Achievement[] = [
-    {
-        id: '1',
-        title: '7 Day Streak',
-        description: 'Complete all daily habits for 7 days in a row.',
-        icon: 'flame',
-        earned: true,
-        earnedDate: '2025-01-15',
-    },
-    {
-        id: '2',
-        title: 'Early Bird',
-        description: 'Complete a habit before 8 AM for 5 days.',
-        icon: 'sunny',
-        earned: true,
-        earnedDate: '2025-01-20',
-    },
-    {
-        id: '3',
-        title: 'Consistency King',
-        description: 'Maintain a 30-day streak.',
-        icon: 'trophy',
-        earned: false,
-        progress: 18,
-        maxProgress: 30,
-    },
-    {
-        id: '4',
-        title: 'Night Owl',
-        description: 'Complete a habit after 10 PM for 5 days.',
-        icon: 'moon',
-        earned: false,
-        progress: 2,
-        maxProgress: 5,
-    },
-    {
-        id: '5',
-        title: 'Social Butterfly',
-        description: 'Share your progress with a friend.',
-        icon: 'share-social',
-        earned: false,
-        progress: 0,
-        maxProgress: 1,
-    },
-    {
-        id: '6',
-        title: 'Habit Master',
-        description: 'Complete 100 habits in total.',
-        icon: 'star',
-        earned: true,
-        earnedDate: '2025-02-01',
-    },
-];
+import { useTheme } from '@/context/ThemeContext';
+import { useMockData } from '@/hooks/useMockData';
 
 // --- Components ---
 
-const ProgressBar = ({ progress }: { progress: number }) => {
+const ProgressBar = ({ progress, colors, styles }: { progress: number, colors: any, styles: any }) => {
     return (
         <View style={styles.progressBarBackground}>
             <LinearGradient
@@ -122,12 +24,18 @@ const ProgressBar = ({ progress }: { progress: number }) => {
 
 const CircularProgress = ({
     progress,
+    colors,
+    styles,
     size = 120,
-    strokeWidth = 10
+    strokeWidth = 10,
+    currentLevel
 }: {
     progress: number;
+    colors: any;
+    styles: any;
     size?: number;
     strokeWidth?: number;
+    currentLevel: number;
 }) => {
     const radius = (size - strokeWidth) / 2;
     const circumference = radius * 2 * Math.PI;
@@ -137,7 +45,7 @@ const CircularProgress = ({
         <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
                 <Circle
-                    stroke="rgba(255, 255, 255, 0.1)"
+                    stroke={colors.surface}
                     cx={size / 2}
                     cy={size / 2}
                     r={radius}
@@ -145,7 +53,7 @@ const CircularProgress = ({
                     fill="none"
                 />
                 <Circle
-                    stroke={Colors.accent}
+                    stroke={colors.accent}
                     cx={size / 2}
                     cy={size / 2}
                     r={radius}
@@ -159,7 +67,7 @@ const CircularProgress = ({
                 />
             </Svg>
             <View style={styles.circularContent}>
-                <Text style={styles.levelText}>{MOCK_USER_LEVEL.currentLevel}</Text>
+                <Text style={styles.levelText}>{currentLevel}</Text>
                 <Text style={styles.levelLabel}>LEVEL</Text>
             </View>
         </View>
@@ -168,45 +76,48 @@ const CircularProgress = ({
 
 const AchievementsScreen = () => {
     const router = useRouter();
+    const { colors } = useTheme();
+    const styles = useMemo(() => getStyles(colors), [colors]);
+    const { userLevel, season, achievements } = useMockData();
 
     const levelProgress = useMemo(() => {
-        return Math.min(100, Math.max(0, (MOCK_USER_LEVEL.currentXP / MOCK_USER_LEVEL.xpForNextLevel) * 100));
-    }, []);
+        return Math.min(100, Math.max(0, (userLevel.currentXP / userLevel.xpForNextLevel) * 100));
+    }, [userLevel]);
 
     const xpRemaining = useMemo(() => {
-        return MOCK_USER_LEVEL.xpForNextLevel - MOCK_USER_LEVEL.currentXP;
-    }, []);
+        return userLevel.xpForNextLevel - userLevel.currentXP;
+    }, [userLevel]);
 
     const seasonProgress = useMemo(() => {
-        return Math.min(100, Math.max(0, (MOCK_SEASON.currentXP / MOCK_SEASON.maxXP) * 100));
-    }, []);
+        return Math.min(100, Math.max(0, (season.currentXP / season.maxXP) * 100));
+    }, [season]);
 
     const unlockedAchievements = useMemo(() => {
-        return MOCK_ACHIEVEMENTS.filter(a => a.earned).sort((a, b) => new Date(b.earnedDate || '').getTime() - new Date(a.earnedDate || '').getTime());
-    }, []);
+        return achievements.filter(a => a.earned).sort((a, b) => new Date(b.earnedDate || '').getTime() - new Date(a.earnedDate || '').getTime());
+    }, [achievements]);
 
     const lockedAchievements = useMemo(() => {
-        return MOCK_ACHIEVEMENTS.filter(a => !a.earned);
-    }, []);
+        return achievements.filter(a => !a.earned);
+    }, [achievements]);
 
     return (
         <View style={styles.container}>
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()}>
-                    <Ionicons name="arrow-back" size={24} color="#fff" />
+                    <Ionicons name="arrow-back" size={24} color={colors.text} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Achievements</Text>
                 <TouchableOpacity>
-                    <Ionicons name="share-outline" size={24} color="#fff" />
+                    <Ionicons name="share-outline" size={24} color={colors.text} />
                 </TouchableOpacity>
             </View>
 
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
                 <View style={styles.levelSection}>
-                    <CircularProgress progress={levelProgress} size={150} strokeWidth={12} />
+                    <CircularProgress progress={levelProgress} size={150} strokeWidth={12} colors={colors} styles={styles} currentLevel={userLevel.currentLevel} />
                     <View style={styles.levelInfo}>
-                        <Text style={styles.tierText}>{MOCK_USER_LEVEL.tier}</Text>
-                        <Text style={styles.xpText}>{MOCK_USER_LEVEL.currentXP} / {MOCK_USER_LEVEL.xpForNextLevel} XP</Text>
+                        <Text style={styles.tierText}>{userLevel.tier}</Text>
+                        <Text style={styles.xpText}>{userLevel.currentXP} / {userLevel.xpForNextLevel} XP</Text>
                         <Text style={styles.xpRemainingText}>{xpRemaining} XP to next level</Text>
                     </View>
                 </View>
@@ -214,14 +125,14 @@ const AchievementsScreen = () => {
                 <View style={styles.sectionContainer}>
                     <View style={styles.sectionHeader}>
                         <Text style={styles.sectionTitle}>Season Progress</Text>
-                        <Text style={styles.seasonTime}>{MOCK_SEASON.daysRemaining} days left</Text>
+                        <Text style={styles.seasonTime}>{season.daysRemaining} days left</Text>
                     </View>
                     <View style={styles.seasonCard}>
                         <View style={styles.seasonCardHeader}>
-                            <Text style={styles.seasonName}>{MOCK_SEASON.name}</Text>
-                            <Text style={styles.seasonXP}>{MOCK_SEASON.currentXP} / {MOCK_SEASON.maxXP} XP</Text>
+                            <Text style={styles.seasonName}>{season.name}</Text>
+                            <Text style={styles.seasonXP}>{season.currentXP} / {season.maxXP} XP</Text>
                         </View>
-                        <ProgressBar progress={seasonProgress} />
+                        <ProgressBar progress={seasonProgress} colors={colors} styles={styles} />
                     </View>
                 </View>
 
@@ -231,7 +142,7 @@ const AchievementsScreen = () => {
                         {unlockedAchievements.map((achievement) => (
                             <View key={achievement.id} style={styles.badgeCard}>
                                 <View style={styles.badgeIconContainer}>
-                                    <Ionicons name={achievement.icon} size={32} color={Colors.warning} />
+                                    <Ionicons name={achievement.icon} size={32} color={colors.warning} />
                                 </View>
                                 <Text style={styles.badgeTitle}>{achievement.title}</Text>
                                 <Text style={styles.badgeDate}>{achievement.earnedDate}</Text>
@@ -250,7 +161,7 @@ const AchievementsScreen = () => {
                         return (
                             <View key={achievement.id} style={styles.lockedCard}>
                                 <View style={[styles.badgeIconContainer, styles.lockedIconContainer]}>
-                                    <Ionicons name="lock-closed" size={24} color={Colors.textMuted} />
+                                    <Ionicons name="lock-closed" size={24} color={colors.textMuted} />
                                 </View>
                                 <View style={styles.lockedInfo}>
                                     <Text style={styles.lockedTitle}>{achievement.title}</Text>
@@ -275,10 +186,10 @@ const AchievementsScreen = () => {
 
 export default AchievementsScreen;
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: colors.background,
     },
     header: {
         flexDirection: 'row',
@@ -291,7 +202,7 @@ const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
     },
     scrollContent: {
         paddingBottom: 100,
@@ -308,11 +219,11 @@ const styles = StyleSheet.create({
     levelText: {
         fontSize: 36,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
     },
     levelLabel: {
         fontSize: 12,
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
         letterSpacing: 1,
     },
     levelInfo: {
@@ -322,17 +233,17 @@ const styles = StyleSheet.create({
     tierText: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: Colors.accent,
+        color: colors.accent,
         marginBottom: 5,
     },
     xpText: {
         fontSize: 16,
-        color: '#fff',
+        color: colors.text,
         marginBottom: 5,
     },
     xpRemainingText: {
         fontSize: 14,
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
     },
     sectionContainer: {
         paddingHorizontal: 20,
@@ -347,14 +258,14 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
     },
     seasonTime: {
         fontSize: 14,
-        color: Colors.accent,
+        color: colors.accent,
     },
     seasonCard: {
-        backgroundColor: Colors.surface,
+        backgroundColor: colors.surface,
         borderRadius: 16,
         padding: 20,
     },
@@ -366,15 +277,15 @@ const styles = StyleSheet.create({
     seasonName: {
         fontSize: 16,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
     },
     seasonXP: {
         fontSize: 14,
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
     },
     progressBarBackground: {
         height: 8,
-        backgroundColor: Colors.background,
+        backgroundColor: colors.background,
         borderRadius: 4,
         overflow: 'hidden',
     },
@@ -388,7 +299,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
     },
     badgeCard: {
-        backgroundColor: Colors.surface,
+        backgroundColor: colors.surface,
         width: '48%',
         borderRadius: 16,
         padding: 15,
@@ -399,26 +310,26 @@ const styles = StyleSheet.create({
         width: 60,
         height: 60,
         borderRadius: 30,
-        backgroundColor: 'rgba(255, 215, 0, 0.1)',
+        backgroundColor: colors.warning + '20', // warning color with 20% opacity
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: 10,
         borderWidth: 1,
-        borderColor: 'rgba(255, 215, 0, 0.3)',
+        borderColor: colors.warning + '50',
     },
     badgeTitle: {
-        color: '#fff',
+        color: colors.text,
         fontSize: 14,
         fontWeight: 'bold',
         marginBottom: 5,
         textAlign: 'center',
     },
     badgeDate: {
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
         fontSize: 12,
     },
     lockedCard: {
-        backgroundColor: Colors.surface,
+        backgroundColor: colors.surface,
         borderRadius: 16,
         padding: 15,
         flexDirection: 'row',
@@ -427,8 +338,8 @@ const styles = StyleSheet.create({
         opacity: 0.8,
     },
     lockedIconContainer: {
-        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+        backgroundColor: colors.textMuted + '20',
+        borderColor: colors.textMuted + '50',
         marginRight: 15,
         marginBottom: 0,
         width: 50,
@@ -438,13 +349,13 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     lockedTitle: {
-        color: '#ccc',
+        color: colors.text,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 4,
     },
     lockedDesc: {
-        color: Colors.textMuted,
+        color: colors.textMuted,
         fontSize: 12,
         marginBottom: 8,
     },
@@ -455,18 +366,18 @@ const styles = StyleSheet.create({
     miniProgressBarBg: {
         flex: 1,
         height: 4,
-        backgroundColor: Colors.background,
+        backgroundColor: colors.background,
         borderRadius: 2,
         marginRight: 10,
         overflow: 'hidden',
     },
     miniProgressBarFill: {
         height: '100%',
-        backgroundColor: Colors.accent,
+        backgroundColor: colors.accent,
         borderRadius: 2,
     },
     progressText: {
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
         fontSize: 10,
     },
 });

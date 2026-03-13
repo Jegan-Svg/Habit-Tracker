@@ -2,22 +2,25 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, View, StyleSheet } from 'react-native';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function TabLayout() {
+  const { colors, isDarkMode } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#1a1a2e',
+          backgroundColor: colors.surface,
           borderTopWidth: 0,
           position: 'absolute',
           height: Platform.OS === 'ios' ? 90 : 70,
           paddingBottom: Platform.OS === 'ios' ? 30 : 12,
           paddingTop: 12,
         },
-        tabBarActiveTintColor: '#2196F3',
-        tabBarInactiveTintColor: 'rgba(255,255,255,0.3)',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
@@ -47,8 +50,12 @@ export default function TabLayout() {
         options={{
           title: 'Awards',
           tabBarIcon: ({ color, focused }) => (
-            <View style={styles.addButtonOuter}>
-              <View style={[styles.addButtonInner, focused && styles.addButtonInnerFocused]}>
+            <View style={[styles.addButtonOuter, { backgroundColor: colors.surface }]}>
+              <View style={[
+                  styles.addButtonInner, 
+                  { backgroundColor: colors.primary, shadowColor: colors.primary },
+                  focused && { backgroundColor: '#00D2FF', shadowColor: '#00D2FF'}
+              ]}>
                 <Ionicons name={focused ? "trophy" : "trophy-outline"} size={28} color="#FFF" />
               </View>
             </View>
@@ -86,24 +93,17 @@ const styles = StyleSheet.create({
     width: 65,
     height: 65,
     borderRadius: 35,
-    backgroundColor: '#1a1a2e',
     padding: 5,
   },
   addButtonInner: {
     width: '100%',
     height: '100%',
     borderRadius: 30,
-    backgroundColor: '#2196F3',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#2196F3',
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.4,
     shadowRadius: 10,
     elevation: 8,
-  },
-  addButtonInnerFocused: {
-    backgroundColor: '#00D2FF',
-    shadowColor: '#00D2FF',
   },
 });

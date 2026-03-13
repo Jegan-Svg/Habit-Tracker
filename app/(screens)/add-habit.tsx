@@ -1,13 +1,13 @@
-
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Switch, Alert, Platform } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHabits } from '@/context/HabitContext';
-
-import { CategoryStyles, Colors } from '@/constants/Theme';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { CategoryStyles } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 const colors = [
     '#FF6347', '#FFD700', '#ADFF2F', '#6495ED',
@@ -18,12 +18,21 @@ export default function AddNewHabitScreen() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const { addHabit } = useHabits();
+    const { colors: themeColors } = useTheme();
+
+    const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+
     const [habitName, setHabitName] = useState<string>('');
     const [selectedCategory, setSelectedCategory] = useState<string>('');
     const [selectedFrequency, setSelectedFrequency] = useState<string>('Daily');
     const [timeReminderEnabled, setTimeReminderEnabled] = useState<boolean>(false);
-    const [timeReminder, setTimeReminder] = useState<string>('08:00 AM');
+    const [reminderDate, setReminderDate] = useState<Date>(new Date(new Date().setHours(8, 0, 0, 0)));
+    const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
     const [selectedColor, setSelectedColor] = useState<string>('#6495ED');
+
+    const formatTime = (date: Date) => {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
 
     const handleCreateHabit = () => {
         if (!habitName.trim()) {
@@ -39,7 +48,7 @@ export default function AddNewHabitScreen() {
             id: Date.now().toString(),
             name: habitName,
             category: selectedCategory.toUpperCase(),
-            meta: `${selectedFrequency}${timeReminderEnabled ? ` • ${timeReminder}` : ''}`,
+            meta: `${selectedFrequency}${timeReminderEnabled ? ` • ${formatTime(reminderDate)}` : ''}`,
             completed: false,
             color: selectedColor,
             history: [],
@@ -54,16 +63,12 @@ export default function AddNewHabitScreen() {
     };
 
     return (
-        <LinearGradient colors={Colors.gradient} style={styles.container}>
-            <Stack.Screen
-                options={{
-                    headerShown: false,
-                }}
-            />
+        <LinearGradient colors={themeColors.gradient as any} style={styles.container}>
+            <Stack.Screen options={{ headerShown: false }} />
             {/* Custom Header */}
             <View style={[styles.customHeader, { paddingTop: insets.top + 10 }]}>
                 <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
-                    <Ionicons name="close" size={28} color="#fff" />
+                    <Ionicons name="close" size={28} color={themeColors.text} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitleText}>New Habit</Text>
                 <TouchableOpacity onPress={handleCreateHabit} style={styles.createBtn}>
@@ -80,7 +85,7 @@ export default function AddNewHabitScreen() {
                     <TextInput
                         style={styles.input}
                         placeholder="e.g. Read for 30 mins"
-                        placeholderTextColor="rgba(255,255,255,0.3)"
+                        placeholderTextColor={themeColors.textSecondary}
                         value={habitName}
                         onChangeText={setHabitName}
                         autoFocus
@@ -101,7 +106,7 @@ export default function AddNewHabitScreen() {
                                 <MaterialCommunityIcons
                                     name={style.icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']}
                                     size={22}
-                                    color={selectedCategory === key ? '#fff' : 'rgba(255,255,255,0.5)'}
+                                    color={selectedCategory === key ? '#fff' : themeColors.textMuted}
                                 />
                                 <Text
                                     style={[
@@ -142,20 +147,56 @@ export default function AddNewHabitScreen() {
                     <View style={styles.labelRow}>
                         <Text style={styles.label}>REMINDER</Text>
                         <Switch
-                            trackColor={{ false: '#3e3e3e', true: '#2196F3' }}
+                            trackColor={{ false: themeColors.surface, true: themeColors.primary }}
                             thumbColor={timeReminderEnabled ? '#fff' : '#f4f3f4'}
-                            ios_backgroundColor="#3e3e3e"
+                            ios_backgroundColor={themeColors.surface}
                             onValueChange={setTimeReminderEnabled}
                             value={timeReminderEnabled}
                             style={{ transform: [{ scaleX: .8 }, { scaleY: .8 }] }}
                         />
                     </View>
                     {timeReminderEnabled && (
-                        <TouchableOpacity style={styles.timePickerContainer}>
-                            <Ionicons name="time-outline" size={24} color="#2196F3" />
-                            <Text style={styles.timeText}>{timeReminder}</Text>
-                            <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.3)" />
-                        </TouchableOpacity>
+                        <>
+                            <TouchableOpacity
+                                style={styles.timePickerContainer}
+                                onPress={() => setShowDatePicker(true)}
+                            >
+                                <Ionicons name="time-outline" size={24} color={themeColors.primary} />
+                                <Text style={styles.timeText}>{formatTime(reminderDate)}</Text>
+                                <Ionicons name="chevron-forward" size={20} color={themeColors.textSecondary} />
+                            </TouchableOpacity>
+
+                            {showDatePicker && (
+                                <DateTimePicker
+                                    testID="dateTimePicker"
+                                    value={reminderDate}
+                                    mode="time"
+                                    is24Hour={false}
+                                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                                    onChange={(event: DateTimePickerEvent, selectedDate?: Date) => {
+                                        if (Platform.OS === 'android') {
+                                            setShowDatePicker(false);
+                                        }
+                                        if (event.type === 'set' && selectedDate) {
+                                            setReminderDate(selectedDate);
+                                        } else if (event.type === 'dismissed') {
+                                            setReminderDate(reminderDate);
+                                        } else if (Platform.OS === 'ios' && selectedDate) {
+                                            setReminderDate(selectedDate);
+                                        }
+                                    }}
+                                />
+                            )}
+
+                            {Platform.OS === 'ios' && showDatePicker && (
+                                <TouchableOpacity
+                                    style={styles.iosDoneButton}
+                                    onPress={() => setShowDatePicker(false)}
+                                >
+                                    <Text style={styles.iosDoneButtonText}>Done</Text>
+                                </TouchableOpacity>
+                            )}
+                        </>
                     )}
                 </View>
 
@@ -184,7 +225,7 @@ export default function AddNewHabitScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (themeColors: any) => StyleSheet.create({
     container: {
         flex: 1,
     },
@@ -200,18 +241,18 @@ const styles = StyleSheet.create({
         padding: 8,
     },
     headerTitleText: {
-        color: '#fff',
+        color: themeColors.text,
         fontSize: 18,
         fontWeight: 'bold',
     },
     createBtn: {
-        backgroundColor: 'rgba(33, 150, 243, 0.2)',
+        backgroundColor: themeColors.primary + '33', // 20% opacity primary
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
     },
     createBtnText: {
-        color: '#2196F3',
+        color: themeColors.primary,
         fontWeight: 'bold',
         fontSize: 14,
     },
@@ -223,7 +264,7 @@ const styles = StyleSheet.create({
         marginBottom: 30,
     },
     label: {
-        color: 'rgba(255,255,255,0.4)',
+        color: themeColors.textSecondary,
         fontSize: 12,
         fontWeight: 'bold',
         letterSpacing: 1.2,
@@ -236,14 +277,14 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     input: {
-        backgroundColor: 'rgba(255,255,255,0.05)',
+        backgroundColor: themeColors.surface,
         borderRadius: 16,
         paddingHorizontal: 18,
         paddingVertical: 16,
-        color: '#fff',
+        color: themeColors.text,
         fontSize: 18,
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)',
+        borderColor: themeColors.background,
     },
     categoryGrid: {
         flexDirection: 'row',
@@ -253,17 +294,17 @@ const styles = StyleSheet.create({
     categoryChip: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(255,255,255,0.05)',
+        backgroundColor: themeColors.surface,
         borderRadius: 16,
         paddingVertical: 12,
         paddingHorizontal: 16,
         marginBottom: 12,
         width: '48%',
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)',
+        borderColor: themeColors.background,
     },
     categoryText: {
-        color: '#fff',
+        color: themeColors.text,
         marginLeft: 10,
         fontSize: 15,
         fontWeight: '600',
@@ -273,7 +314,7 @@ const styles = StyleSheet.create({
     },
     segmentedControl: {
         flexDirection: 'row',
-        backgroundColor: 'rgba(255,255,255,0.05)',
+        backgroundColor: themeColors.surface,
         borderRadius: 12,
         padding: 4,
     },
@@ -284,10 +325,10 @@ const styles = StyleSheet.create({
         borderRadius: 8,
     },
     selectedSegmentedControlOption: {
-        backgroundColor: '#2196F3',
+        backgroundColor: themeColors.primary,
     },
     segmentedControlText: {
-        color: 'rgba(255,255,255,0.5)',
+        color: themeColors.textSecondary,
         fontSize: 14,
         fontWeight: '600',
     },
@@ -297,14 +338,14 @@ const styles = StyleSheet.create({
     timePickerContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(255,255,255,0.05)',
+        backgroundColor: themeColors.surface,
         borderRadius: 16,
         paddingHorizontal: 16,
         paddingVertical: 14,
         marginTop: 5,
     },
     timeText: {
-        color: '#fff',
+        color: themeColors.text,
         fontSize: 16,
         marginLeft: 12,
         flex: 1,
@@ -324,18 +365,18 @@ const styles = StyleSheet.create({
         borderColor: 'transparent',
     },
     selectedColorOption: {
-        borderColor: 'rgba(255,255,255,0.3)',
+        borderColor: themeColors.textMuted,
         transform: [{ scale: 1.1 }],
     },
     createHabitButton: {
-        backgroundColor: '#2196F3',
+        backgroundColor: themeColors.primary,
         borderRadius: 16,
         paddingVertical: 18,
         alignItems: 'center',
         marginTop: 10,
         ...Platform.select({
             ios: {
-                shadowColor: '#2196F3',
+                shadowColor: themeColors.primary,
                 shadowOffset: { width: 0, height: 8 },
                 shadowOpacity: 0.3,
                 shadowRadius: 12,
@@ -349,5 +390,17 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 18,
         fontWeight: 'bold',
+    },
+    iosDoneButton: {
+        alignItems: 'center',
+        paddingVertical: 10,
+        backgroundColor: themeColors.primary + '20',
+        borderRadius: 12,
+        marginTop: 10,
+    },
+    iosDoneButtonText: {
+        color: themeColors.primary,
+        fontSize: 16,
+        fontWeight: '600',
     },
 });

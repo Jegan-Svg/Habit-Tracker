@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
     View,
     Text,
@@ -12,9 +12,11 @@ import {
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, AntDesign, FontAwesome } from '@expo/vector-icons';
+import { useTheme } from '@/context/ThemeContext';
 
 const RegisterScreen: React.FC = () => {
     const router = useRouter();
+    const { colors } = useTheme();
     const [email, setEmail] = useState<string>('');
     const [password, setPassword] = useState<string>('');
     const [confirmPassword, setConfirmPassword] = useState<string>('');
@@ -23,6 +25,8 @@ const RegisterScreen: React.FC = () => {
     const [confirmPasswordError, setConfirmPasswordError] = useState<string>('');
     const [showPassword, setShowPassword] = useState<boolean>(false);
     const [emailTouched, setEmailTouched] = useState<boolean>(false);
+
+    const styles = useMemo(() => getStyles(colors), [colors]);
 
     const handleCreateAccount = () => {
         setEmailError('');
@@ -83,7 +87,7 @@ const RegisterScreen: React.FC = () => {
 
     return (
         <LinearGradient
-            colors={['#1a1a2e', '#132a47']}
+            colors={colors.gradient as any}
             style={styles.container}
         >
             <KeyboardAvoidingView
@@ -92,11 +96,11 @@ const RegisterScreen: React.FC = () => {
             >
                 <ScrollView contentContainerStyle={styles.scrollContent}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                        <Ionicons name="arrow-back" size={24} color="#e0e0e0" />
+                        <Ionicons name="arrow-back" size={24} color={colors.text} />
                     </TouchableOpacity>
 
                     <View style={styles.header}>
-                        <FontAwesome name="check-circle" size={60} color="#0f4c75" style={styles.appIcon} />
+                        <FontAwesome name="check-circle" size={60} color={colors.primary} style={styles.appIcon} />
                         <Text style={styles.title}>Start your journey</Text>
                         <Text style={styles.subtitle}>Build better habits, one day at a time.</Text>
                     </View>
@@ -121,7 +125,7 @@ const RegisterScreen: React.FC = () => {
                         <TextInput
                             style={[styles.input, emailTouched && emailError ? styles.inputError : null]}
                             placeholder="Enter your email"
-                            placeholderTextColor="#888"
+                            placeholderTextColor={colors.textMuted}
                             value={email}
                             onBlur={() => setEmailTouched(true)}
                             onChangeText={(text) => {
@@ -139,7 +143,7 @@ const RegisterScreen: React.FC = () => {
                             <TextInput
                                 style={[styles.passwordInput, passwordError ? styles.inputError : null]}
                                 placeholder="Create a password"
-                                placeholderTextColor="#888"
+                                placeholderTextColor={colors.textMuted}
                                 value={password}
                                 onChangeText={(text) => {
                                     setPassword(text);
@@ -154,7 +158,7 @@ const RegisterScreen: React.FC = () => {
                                 <Ionicons
                                     name={showPassword ? 'eye-off' : 'eye'}
                                     size={20}
-                                    color="#888"
+                                    color={colors.textMuted}
                                 />
                             </TouchableOpacity>
                         </View>
@@ -164,7 +168,7 @@ const RegisterScreen: React.FC = () => {
                             <TextInput
                                 style={[styles.passwordInput, confirmPasswordError ? styles.inputError : null]}
                                 placeholder="Confirm password"
-                                placeholderTextColor="#888"
+                                placeholderTextColor={colors.textMuted}
                                 value={confirmPassword}
                                 onChangeText={(text) => {
                                     setConfirmPassword(text);
@@ -179,7 +183,7 @@ const RegisterScreen: React.FC = () => {
                                 <Ionicons
                                     name={showPassword ? 'eye-off' : 'eye'}
                                     size={20}
-                                    color="#888"
+                                    color={colors.textMuted}
                                 />
                             </TouchableOpacity>
                         </View>
@@ -207,7 +211,7 @@ const RegisterScreen: React.FC = () => {
     );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
     container: {
         flex: 1,
     },
@@ -236,13 +240,13 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 32,
         fontWeight: 'bold',
-        color: '#e0e0e0',
+        color: colors.text,
         marginBottom: 10,
         textAlign: 'center',
     },
     subtitle: {
         fontSize: 18,
-        color: '#b0b0b0',
+        color: colors.textSecondary,
         textAlign: 'center',
         lineHeight: 24,
     },
@@ -289,16 +293,16 @@ const styles = StyleSheet.create({
     dividerLine: {
         flex: 1,
         height: 1,
-        backgroundColor: '#444',
+        backgroundColor: colors.surface,
     },
     dividerText: {
-        color: '#b0b0b0',
+        color: colors.textSecondary,
         marginHorizontal: 15,
         fontSize: 14,
     },
     input: {
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        color: '#e0e0e0',
+        backgroundColor: colors.surface,
+        color: colors.text,
         paddingHorizontal: 18,
         paddingVertical: 14,
         borderRadius: 8,
@@ -309,14 +313,14 @@ const styles = StyleSheet.create({
     passwordInputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+        backgroundColor: colors.surface,
         borderRadius: 8,
         marginBottom: 25,
         width: '100%',
     },
     passwordInput: {
         flex: 1,
-        color: '#e0e0e0',
+        color: colors.text,
         paddingHorizontal: 18,
         paddingVertical: 14,
         fontSize: 16,
@@ -329,7 +333,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     createAccountButton: {
-        backgroundColor: '#0f4c75',
+        backgroundColor: colors.primary,
         paddingVertical: 16,
         paddingHorizontal: 30,
         borderRadius: 8,
@@ -343,26 +347,26 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
     },
     loginText: {
-        color: '#b0b0b0',
+        color: colors.textSecondary,
         fontSize: 15,
     },
     loginLink: {
-        color: '#0f4c75',
+        color: colors.primary,
         fontWeight: 'bold',
     },
     errorText: {
-        color: '#ff6b6b',
+        color: colors.error,
         fontSize: 12,
         marginBottom: 10,
         textAlign: 'left',
         alignSelf: 'flex-start',
     },
     inputError: {
-        borderColor: '#ff6b6b',
+        borderColor: colors.error,
         borderWidth: 1,
     },
     createAccountButtonDisabled: {
-        backgroundColor: '#0f4c75a0',
+        backgroundColor: colors.primary + '80',
     },
 });
 

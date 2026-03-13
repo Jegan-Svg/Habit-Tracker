@@ -1,14 +1,19 @@
+
+
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHabits } from '@/context/HabitContext';
-import { Colors } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 import { LinearGradient } from 'expo-linear-gradient';
 
 const ProfileScreen = () => {
     const insets = useSafeAreaInsets();
     const { habits, getHabitStats } = useHabits();
+    const { isDarkMode, toggleTheme, colors } = useTheme();
+
+    const styles = useMemo(() => getStyles(colors), [colors]);
 
     const bestStreak = useMemo(() => {
         let max = 0;
@@ -38,7 +43,7 @@ const ProfileScreen = () => {
         {
             title: 'Preferences',
             items: [
-                { icon: 'moon-outline', label: 'Dark Mode', type: 'switch', value: true },
+                { icon: 'moon-outline', label: 'Dark Mode', type: 'switch', value: isDarkMode, onToggle: toggleTheme },
                 { icon: 'language-outline', label: 'Language', value: 'English', type: 'link' },
                 { icon: 'color-palette-outline', label: 'Theme Color', value: 'Blue', type: 'link' },
             ]
@@ -54,7 +59,7 @@ const ProfileScreen = () => {
     ];
 
     return (
-        <LinearGradient colors={Colors.gradient} style={styles.container}>
+        <LinearGradient colors={colors.gradient as any} style={styles.container}>
             <ScrollView
                 contentContainerStyle={[styles.content, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 100 }]}
                 showsVerticalScrollIndicator={false}
@@ -67,7 +72,7 @@ const ProfileScreen = () => {
                             style={styles.avatar}
                         />
                         <TouchableOpacity style={styles.editBadge}>
-                            <Ionicons name="camera" size={16} color="#fff" />
+                            <Ionicons name="camera" size={16} color={colors.surface} />
                         </TouchableOpacity>
                     </View>
                     <Text style={styles.name}>Alex Morgan</Text>
@@ -100,20 +105,21 @@ const ProfileScreen = () => {
                                 <View key={itemIdx}>
                                     <TouchableOpacity style={styles.itemRow} activeOpacity={0.7}>
                                         <View style={styles.itemIconContainer}>
-                                            <Ionicons name={item.icon as any} size={20} color="#2196F3" />
+                                            <Ionicons name={item.icon as any} size={20} color={colors.primary} />
                                         </View>
                                         <Text style={styles.itemLabel}>{item.label}</Text>
                                         <View style={styles.itemRight}>
                                             {item.type === 'switch' ? (
                                                 <Switch
                                                     value={item.value as boolean}
-                                                    trackColor={{ false: '#3e3e3e', true: '#2196F3' }}
-                                                    thumbColor="#fff"
+                                                    onValueChange={(item as any).onToggle}
+                                                    trackColor={{ false: '#767577', true: colors.primary }}
+                                                    thumbColor={item.value ? '#fff' : '#f4f3f4'}
                                                 />
                                             ) : (
                                                 <View style={styles.linkContainer}>
                                                     {item.value && <Text style={styles.itemValue}>{item.value}</Text>}
-                                                    <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.2)" />
+                                                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                                                 </View>
                                             )}
                                         </View>
@@ -126,7 +132,7 @@ const ProfileScreen = () => {
                 ))}
 
                 <TouchableOpacity style={styles.logoutButton}>
-                    <Ionicons name="log-out-outline" size={20} color="#FF5252" />
+                    <Ionicons name="log-out-outline" size={20} color={colors.error} />
                     <Text style={styles.logoutText}>Sign Out</Text>
                 </TouchableOpacity>
             </ScrollView>
@@ -134,7 +140,7 @@ const ProfileScreen = () => {
     );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
     container: {
         flex: 1,
     },
@@ -154,35 +160,35 @@ const styles = StyleSheet.create({
         height: 100,
         borderRadius: 50,
         borderWidth: 3,
-        borderColor: 'rgba(33, 150, 243, 0.3)',
+        borderColor: colors.primary,
     },
     editBadge: {
         position: 'absolute',
         bottom: 0,
         right: 0,
-        backgroundColor: '#2196F3',
+        backgroundColor: colors.primary,
         width: 32,
         height: 32,
         borderRadius: 16,
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 2,
-        borderColor: '#1a1a2e',
+        borderColor: colors.background,
     },
     name: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
         marginBottom: 4,
     },
     email: {
         fontSize: 14,
-        color: 'rgba(255,255,255,0.5)',
+        color: colors.textSecondary,
         marginBottom: 20,
     },
     statsRow: {
         flexDirection: 'row',
-        backgroundColor: 'rgba(255,255,255,0.05)',
+        backgroundColor: colors.surface,
         borderRadius: 20,
         paddingVertical: 15,
         paddingHorizontal: 10,
@@ -195,19 +201,19 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     statValue: {
-        color: '#fff',
+        color: colors.text,
         fontSize: 18,
         fontWeight: 'bold',
     },
     statLabel: {
-        color: 'rgba(255,255,255,0.4)',
+        color: colors.textSecondary,
         fontSize: 12,
         marginTop: 2,
     },
     divider: {
         width: 1,
         height: 25,
-        backgroundColor: 'rgba(255,255,255,0.1)',
+        backgroundColor: colors.textMuted,
     },
     section: {
         marginBottom: 25,
@@ -215,18 +221,18 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 13,
         fontWeight: 'bold',
-        color: 'rgba(255,255,255,0.3)',
+        color: colors.textMuted,
         textTransform: 'uppercase',
         letterSpacing: 1.2,
         marginBottom: 10,
         marginLeft: 5,
     },
     sectionCard: {
-        backgroundColor: 'rgba(255,255,255,0.05)',
+        backgroundColor: colors.surface,
         borderRadius: 20,
         overflow: 'hidden',
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.03)',
+        borderColor: colors.background,
     },
     itemRow: {
         flexDirection: 'row',
@@ -245,7 +251,7 @@ const styles = StyleSheet.create({
     itemLabel: {
         flex: 1,
         fontSize: 16,
-        color: '#fff',
+        color: colors.text,
     },
     itemRight: {
         flexDirection: 'row',
@@ -257,26 +263,28 @@ const styles = StyleSheet.create({
     },
     itemValue: {
         fontSize: 14,
-        color: 'rgba(255,255,255,0.4)',
+        color: colors.textSecondary,
         marginRight: 8,
     },
     itemDivider: {
         height: 1,
-        backgroundColor: 'rgba(255,255,255,0.03)',
+        backgroundColor: colors.background,
         marginLeft: 67,
     },
     logoutButton: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: 'rgba(255, 82, 82, 0.1)',
+        backgroundColor: colors.surface,
         padding: 16,
         borderRadius: 20,
         marginTop: 10,
         marginBottom: 20,
+        borderWidth: 1,
+        borderColor: colors.error + '50', // slight transparency
     },
     logoutText: {
-        color: '#FF5252',
+        color: colors.error,
         fontSize: 16,
         fontWeight: 'bold',
         marginLeft: 10,

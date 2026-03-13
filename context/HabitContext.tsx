@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useMockData } from '@/hooks/useMockData';
+import { useUser } from '@/context/UserContext';
 
 export interface Habit {
     id: string;
@@ -22,9 +24,11 @@ interface HabitContextType {
 
 const HabitContext = createContext<HabitContextType | undefined>(undefined);
 
-const HABITS_STORAGE_KEY = '@habits_data';
-
 export const HabitProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+    const { email } = useUser();
+    const { habits: mockHabits } = useMockData();
+    // Unique storage key based on the currently logged in user
+    const HABITS_STORAGE_KEY = `@habits_data_${email || 'guest'}`;
     const [habits, setHabits] = useState<Habit[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -36,41 +40,8 @@ export const HabitProvider: React.FC<{ children: ReactNode }> = ({ children }) =
                 if (storedHabits) {
                     setHabits(JSON.parse(storedHabits));
                 } else {
-                    // Seed initial data if empty
-                    const initialData: Habit[] = [
-                        {
-                            id: '1',
-                            name: 'Morning Meditation',
-                            category: 'HEALTH',
-                            meta: '10 mins • Completed 8:00 AM',
-                            completed: true,
-                            history: [new Date().toISOString().split('T')[0]],
-                        },
-                        {
-                            id: '2',
-                            name: 'Hydration Goal',
-                            category: 'HEALTH',
-                            meta: '2.5L • 4/8 glasses',
-                            completed: false,
-                            history: [],
-                        },
-                        {
-                            id: '3',
-                            name: 'Deep Work',
-                            category: 'WORK',
-                            meta: '45 mins • Focused study',
-                            completed: false,
-                            history: [],
-                        },
-                        {
-                            id: '4',
-                            name: 'Evening Gym',
-                            category: 'HEALTH',
-                            meta: '60 mins • Strength training',
-                            completed: false,
-                            history: [],
-                        },
-                    ];
+                    // Seed initial data if empty from mock data hook
+                    const initialData: Habit[] = mockHabits;
                     setHabits(initialData);
                     await AsyncStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(initialData));
                 }
@@ -81,8 +52,10 @@ export const HabitProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             }
         };
 
+        // Reset habits or load from storage when the user logs in/out
+        setIsLoading(true);
         loadHabits();
-    }, []);
+    }, [email, mockHabits, HABITS_STORAGE_KEY]);
 
     // Helper to save current habits to storage
     const saveHabits = async (newHabits: Habit[]) => {

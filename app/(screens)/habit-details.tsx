@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHabits } from '@/context/HabitContext';
-import { Colors, CategoryStyles } from '@/constants/Theme';
+import { CategoryStyles } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 const HabitDetailsScreen = () => {
     const { id } = useLocalSearchParams();
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const { habits, getHabitStats, toggleHabit } = useHabits();
+    const { colors } = useTheme();
+
+    const styles = useMemo(() => getStyles(colors), [colors]);
 
     const habit = habits.find((h) => h.id === id);
     const stats = habit ? getHabitStats(habit.id) : { currentStreak: 0, totalCompletions: 0 };
@@ -18,15 +22,15 @@ const HabitDetailsScreen = () => {
     if (!habit) {
         return (
             <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-                <Text style={{ color: '#fff', fontSize: 18 }}>Habit not found</Text>
+                <Text style={{ color: colors.text, fontSize: 18 }}>Habit not found</Text>
                 <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
-                    <Text style={{ color: Colors.primary, fontSize: 16, fontWeight: '600' }}>Go Back</Text>
+                    <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>Go Back</Text>
                 </TouchableOpacity>
             </View>
         );
     }
 
-    const { color } = CategoryStyles[habit.category as keyof typeof CategoryStyles] || { color: Colors.primary };
+    const { color } = CategoryStyles[habit.category as keyof typeof CategoryStyles] || { color: colors.primary };
 
     return (
         <View style={styles.container}>
@@ -34,11 +38,11 @@ const HabitDetailsScreen = () => {
             {/* Header */}
             <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-                    <Ionicons name="chevron-back" size={28} color="#FFF" />
+                    <Ionicons name="chevron-back" size={28} color={colors.text} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Details</Text>
                 <TouchableOpacity style={styles.menuButton}>
-                    <MaterialIcons name="more-horiz" size={28} color="#FFF" />
+                    <MaterialIcons name="more-horiz" size={28} color={colors.text} />
                 </TouchableOpacity>
             </View>
 
@@ -92,7 +96,7 @@ const HabitDetailsScreen = () => {
                         </View>
 
                         <TouchableOpacity
-                            style={[styles.checkinButton, { backgroundColor: habit.completed ? Colors.success : Colors.primary }]}
+                            style={[styles.checkinButton, { backgroundColor: habit.completed ? colors.success : colors.primary }]}
                             onPress={() => toggleHabit(habit.id)}
                         >
                             <Ionicons name={habit.completed ? "checkmark-circle" : "radio-button-off"} size={22} color="#FFF" />
@@ -111,11 +115,15 @@ const HabitDetailsScreen = () => {
                             title="Consistency"
                             desc={stats.currentStreak > 0 ? `You have a ${stats.currentStreak} day streak!` : "Start your streak today!"}
                             completed={stats.currentStreak > 0}
+                            colors={colors}
+                            styles={styles}
                         />
                         <FocusItem
                             title="Dedication"
                             desc={`You've completed this ${stats.totalCompletions} times.`}
                             completed={stats.totalCompletions > 5}
+                            colors={colors}
+                            styles={styles}
                         />
                     </View>
                 </View>
@@ -124,12 +132,12 @@ const HabitDetailsScreen = () => {
     );
 };
 
-const FocusItem = ({ title, desc, completed }: { title: string, desc: string, completed: boolean }) => (
+const FocusItem = ({ title, desc, completed, colors, styles }: { title: string, desc: string, completed: boolean, colors: any, styles: any }) => (
     <TouchableOpacity style={styles.focusAreaItem}>
         <Ionicons
             name={completed ? "checkmark-circle" : "radio-button-off"}
             size={24}
-            color={completed ? Colors.success : "rgba(255,255,255,0.2)"}
+            color={completed ? colors.success : colors.textMuted}
         />
         <View style={styles.focusAreaTextContent}>
             <Text style={styles.focusAreaTitle}>{title}</Text>
@@ -138,10 +146,10 @@ const FocusItem = ({ title, desc, completed }: { title: string, desc: string, co
     </TouchableOpacity>
 );
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: colors.background,
     },
     header: {
         flexDirection: 'row',
@@ -154,7 +162,7 @@ const styles = StyleSheet.create({
         padding: 8,
     },
     headerTitle: {
-        color: '#FFF',
+        color: colors.text,
         fontSize: 18,
         fontWeight: 'bold',
     },
@@ -187,7 +195,7 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 12,
         borderWidth: 2,
-        borderColor: Colors.background,
+        borderColor: colors.background,
     },
     categoryBadgeText: {
         color: '#fff',
@@ -195,13 +203,13 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
     },
     habitTitle: {
-        color: '#FFF',
+        color: colors.text,
         fontSize: 28,
         fontWeight: 'bold',
         marginBottom: 5,
     },
     habitFrequency: {
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
         fontSize: 16,
         marginBottom: 25,
     },
@@ -212,21 +220,21 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
     },
     statCard: {
-        backgroundColor: Colors.surface,
+        backgroundColor: colors.surface,
         borderRadius: 20,
         padding: 15,
         alignItems: 'center',
         width: '30%',
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.05)',
+        borderColor: colors.background,
     },
     statValue: {
-        color: '#FFF',
+        color: colors.text,
         fontSize: 18,
         fontWeight: 'bold',
     },
     statLabel: {
-        color: Colors.textMuted,
+        color: colors.textSecondary,
         fontSize: 10,
         fontWeight: 'bold',
         marginTop: 4,
@@ -236,17 +244,17 @@ const styles = StyleSheet.create({
         marginTop: 30,
     },
     sectionTitle: {
-        color: '#FFF',
+        color: colors.text,
         fontSize: 18,
         fontWeight: 'bold',
         marginBottom: 15,
     },
     activityCard: {
-        backgroundColor: Colors.surface,
+        backgroundColor: colors.surface,
         borderRadius: 24,
         padding: 20,
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.05)',
+        borderColor: colors.background,
     },
     activityHeader: {
         flexDirection: 'row',
@@ -262,11 +270,11 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
     },
     activityScoreLabel: {
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
         fontSize: 14,
     },
     activityScoreChange: {
-        color: Colors.success,
+        color: colors.success,
         fontSize: 13,
         fontWeight: '600',
     },
@@ -290,22 +298,22 @@ const styles = StyleSheet.create({
     focusAreaItem: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(255,255,255,0.03)',
+        backgroundColor: colors.surface,
         borderRadius: 16,
         padding: 16,
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.03)',
+        borderColor: colors.background,
     },
     focusAreaTextContent: {
         marginLeft: 15,
     },
     focusAreaTitle: {
-        color: '#FFF',
+        color: colors.text,
         fontSize: 16,
         fontWeight: '600',
     },
     focusAreaDescription: {
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
         fontSize: 13,
         marginTop: 2,
     },

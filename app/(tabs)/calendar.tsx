@@ -6,23 +6,27 @@ import dayjs from 'dayjs';
 import weekday from 'dayjs/plugin/weekday';
 import localeData from 'dayjs/plugin/localeData';
 import { useHabits } from '@/context/HabitContext';
-import { Colors, CategoryStyles } from '@/constants/Theme';
+import { CategoryStyles } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 dayjs.extend(weekday);
 dayjs.extend(localeData);
 
 const CalendarScreen = () => {
     const { habits, getHabitStats } = useHabits();
+    const { colors } = useTheme();
     const [currentMonth, setCurrentMonth] = useState(dayjs());
+
+    const styles = useMemo(() => getStyles(colors), [colors]);
 
     const renderHeader = () => (
         <View style={styles.header}>
             <TouchableOpacity onPress={() => { }}>
-                <Ionicons name="arrow-back" size={24} color="white" />
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>Calendar History</Text>
             <TouchableOpacity onPress={() => { }}>
-                <Ionicons name="search" size={24} color="white" />
+                <Ionicons name="search" size={24} color={colors.text} />
             </TouchableOpacity>
         </View>
     );
@@ -30,11 +34,11 @@ const CalendarScreen = () => {
     const renderMonthNavigation = () => (
         <View style={styles.monthNavContainer}>
             <TouchableOpacity onPress={() => setCurrentMonth(currentMonth.subtract(1, 'month'))}>
-                <Ionicons name="chevron-back" size={24} color="white" />
+                <Ionicons name="chevron-back" size={24} color={colors.text} />
             </TouchableOpacity>
             <Text style={styles.monthText}>{currentMonth.format('MMMM YYYY')}</Text>
             <TouchableOpacity onPress={() => setCurrentMonth(currentMonth.add(1, 'month'))}>
-                <Ionicons name="chevron-forward" size={24} color="white" />
+                <Ionicons name="chevron-forward" size={24} color={colors.text} />
             </TouchableOpacity>
         </View>
     );
@@ -93,7 +97,7 @@ const CalendarScreen = () => {
                                         key={h.id}
                                         style={[
                                             styles.habitDot,
-                                            { backgroundColor: CategoryStyles[h.category as keyof typeof CategoryStyles]?.color || Colors.primary }
+                                            { backgroundColor: CategoryStyles[h.category as keyof typeof CategoryStyles]?.color || colors.primary }
                                         ]}
                                     />
                                 ))}
@@ -150,7 +154,7 @@ const CalendarScreen = () => {
                 {renderActivityLegend()}
 
                 <View style={styles.bestStreakContainer}>
-                    <Ionicons name="flame" size={32} color={Colors.warning} />
+                    <Ionicons name="flame" size={32} color={colors.warning} />
                     <View style={styles.streakDetails}>
                         <Text style={styles.bestStreakTitle}>Today&apos;s Status</Text>
                         <Text style={styles.bestStreakText}>
@@ -163,14 +167,14 @@ const CalendarScreen = () => {
     );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: colors.background,
     },
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: colors.background,
         paddingHorizontal: 16,
     },
     header: {
@@ -180,7 +184,7 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
     },
     headerTitle: {
-        color: 'white',
+        color: colors.text,
         fontSize: 20,
         fontWeight: 'bold',
     },
@@ -189,12 +193,12 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     monthSummaryTitle: {
-        color: 'white',
+        color: colors.text,
         fontSize: 24,
         fontWeight: 'bold',
     },
     monthSummaryText: {
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
         fontSize: 14,
         marginTop: 4,
     },
@@ -202,14 +206,14 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        backgroundColor: Colors.surface,
+        backgroundColor: colors.surface,
         borderRadius: 12,
         paddingHorizontal: 15,
         paddingVertical: 12,
         marginBottom: 15,
     },
     monthText: {
-        color: 'white',
+        color: colors.text,
         fontSize: 18,
         fontWeight: 'bold',
     },
@@ -219,7 +223,7 @@ const styles = StyleSheet.create({
         marginBottom: 10,
     },
     dayNameText: {
-        color: Colors.textMuted,
+        color: colors.textMuted,
         fontSize: 14,
         width: '14%',
         textAlign: 'center',
@@ -245,19 +249,19 @@ const styles = StyleSheet.create({
         borderRadius: 16,
     },
     todayContainer: {
-        backgroundColor: Colors.primary,
+        backgroundColor: colors.primary,
     },
     dateText: {
-        color: 'white',
+        color: colors.text,
         fontSize: 16,
         fontWeight: '500',
     },
     todayText: {
-        color: 'white',
+        color: '#fff', // specifically white for today to contrast with primary bg
         fontWeight: '900',
     },
     otherMonthText: {
-        color: Colors.textMuted,
+        color: colors.textMuted,
     },
     habitDotsContainer: {
         flexDirection: 'row',
@@ -272,12 +276,12 @@ const styles = StyleSheet.create({
     },
     activityLegendContainer: {
         marginTop: 30,
-        backgroundColor: Colors.surface,
+        backgroundColor: colors.surface,
         borderRadius: 12,
         padding: 15,
     },
     legendTitle: {
-        color: Colors.textMuted,
+        color: colors.textMuted,
         fontSize: 11,
         fontWeight: '700',
         marginBottom: 12,
@@ -301,13 +305,13 @@ const styles = StyleSheet.create({
         marginRight: 8,
     },
     legendText: {
-        color: 'white',
+        color: colors.text,
         fontSize: 13,
     },
     bestStreakContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: Colors.surface,
+        backgroundColor: colors.surface,
         borderRadius: 12,
         padding: 16,
         marginTop: 20,
@@ -317,13 +321,13 @@ const styles = StyleSheet.create({
         marginLeft: 16,
     },
     bestStreakTitle: {
-        color: 'white',
+        color: colors.text,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 4,
     },
     bestStreakText: {
-        color: Colors.textSecondary,
+        color: colors.textSecondary,
         fontSize: 13,
     },
 });

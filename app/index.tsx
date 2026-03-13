@@ -1,9 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, View, Text, Image } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function Index() {
   const router = useRouter();
+  const { colors } = useTheme();
+  
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -22,12 +26,12 @@ export default function Index() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0A1C3C', // Dark background matching a habit tracker app
+    backgroundColor: colors.background, 
     padding: 20,
   },
   logo: {
@@ -39,12 +43,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: '#E6F4FE', // Light text for contrast
+    color: colors.text, 
     marginBottom: 10,
   },
   tagline: {
     fontSize: 16,
-    color: '#B0C4DE', // Slightly darker light text
+    color: colors.textSecondary, 
     letterSpacing: 1.5,
   },
 });

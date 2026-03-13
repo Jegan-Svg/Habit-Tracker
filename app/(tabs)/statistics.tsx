@@ -2,74 +2,22 @@ import React, { useState, useMemo } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Svg, Path, Line, Text as SvgText } from 'react-native-svg';
+import { Svg, Path } from 'react-native-svg';
+import { useTheme } from '@/context/ThemeContext';
 
-// --- Types ---
-type TimeRange = 'Day' | 'Week' | 'Month' | 'Year';
-
-interface HabitData {
-    id: string;
-    name: string;
-    category: string;
-    dailyGoal: string; // e.g., "30 min"
-    streakDays: number;
-}
-
-interface CompletionData {
-    date: string; // ISO YYYY-MM-DD
-    completionPercentage: number; // 0-100
-    totalHabits: number;
-    completedHabits: number;
-}
-
-// --- Mock Data ---
-const MOCK_HABITS: HabitData[] = [
-    { id: '1', name: 'Morning Run', category: 'Health', dailyGoal: '30 min', streakDays: 15 },
-    { id: '2', name: 'Meditation', category: 'Mindfulness', dailyGoal: '10 min', streakDays: 12 },
-    { id: '3', name: 'Reading', category: 'Personal Growth', dailyGoal: '20 pages', streakDays: 8 },
-    { id: '4', name: 'Coding', category: 'Productivity', dailyGoal: '1 hour', streakDays: 5 },
-    { id: '5', name: 'Drink Water', category: 'Health', dailyGoal: '2L', streakDays: 20 },
-    { id: '6', name: 'Journaling', category: 'Mindfulness', dailyGoal: '1 entry', streakDays: 3 },
-];
-
-// Generate mock completion data for the last 365 days
-const generateMockCompletionData = (): CompletionData[] => {
-    const data: CompletionData[] = [];
-    const today = new Date();
-    for (let i = 0; i < 365; i++) {
-        const date = new Date(today);
-        date.setDate(date.getDate() - i);
-        // Random completion between 40% and 100% with some variance
-        const completion = Math.min(100, Math.max(40, Math.floor(Math.random() * 60) + 40 + Math.sin(i / 10) * 20));
-        data.push({
-            date: date.toISOString().split('T')[0],
-            completionPercentage: completion,
-            totalHabits: Math.floor(Math.random() * 2) + 10, // 10-12 habits
-            completedHabits: Math.floor((completion / 100) * 11),
-        });
-    }
-    return data.reverse(); // Oldest to newest
-};
-
-const MOCK_COMPLETION_DATA = generateMockCompletionData();
+import { useMockData } from '@/hooks/useMockData';
+import { TimeRange, CompletionData } from '@/constants/mog_data';
 
 // --- Helper Functions ---
 const filterDataByRange = (data: CompletionData[], range: TimeRange): CompletionData[] => {
     const now = new Date();
     let daysToSubtract = 0;
     switch (range) {
-        case 'Day': daysToSubtract = 1; break; // Show hourly if we had hourly data, but for now just showing "Today" context or last 24h metrics conceptually
+        case 'Day': daysToSubtract = 1; break; 
         case 'Week': daysToSubtract = 7; break;
         case 'Month': daysToSubtract = 30; break;
         case 'Year': daysToSubtract = 365; break;
     }
-
-    // For 'Day', we might show the last 7 days chart but highlight today, or just show today's stat.
-    // Design implies chart logic for all. Let's return the relevant slice.
-    // If 'Day' is selected, we perform logic for "Today" but chart might show context.
-    // Actually, UI shows "Day" tab. Let's assume it filters metrics for Today, but Chart shows intra-day or just a flat line?
-    // Common pattern: 'Day' usually shows metrics for today, chart might be "Last 24 hours" or "This Week" focused on today.
-    // Let's implement simpler logic: Filter chart data to appropriate window for trend visualization.
 
     const cutoffDate = new Date(now);
     cutoffDate.setDate(cutoffDate.getDate() - daysToSubtract);
@@ -83,63 +31,74 @@ const calculateAverageCompletion = (data: CompletionData[]) => {
     return Math.round(sum / data.length);
 };
 
-const calculateTotalHabitsMetric = (range: TimeRange, habits: HabitData[]) => {
-    // Logic: derived from current active habits.
-    // In a real app, this might account for archived habits.
-    return habits.length;
-};
-
 // --- Components ---
 
 const StatisticsScreen = () => {
     const router = useRouter();
+    const { colors, isDarkMode } = useTheme();
     const [selectedRange, setSelectedRange] = useState<TimeRange>('Week');
+    const { habits, completionData } = useMockData();
+
+    const styles = useMemo(() => getStyles(colors, isDarkMode), [colors, isDarkMode]);
 
     // --- Derived Metrics ---
     const filteredData = useMemo(() => {
-        // For 'Day', we return last 7 days to show *some* chart context, but metrics focus on Today.
-        // Ideally 'Day' chart would be hourly. Given mock data is daily, let's treat 'Day' as "Today's View" but chart shows "Last 7 Days" context for consistency, or just return 1 point.
-        // Let's stick to strict range for chart to be "logic-driven".
-        return filterDataByRange(MOCK_COMPLETION_DATA, selectedRange === 'Day' ? 'Week' : selectedRange);
-    }, [selectedRange]);
+        return filterDataByRange(completionData, selectedRange === 'Day' ? 'Week' : selectedRange);
+    }, [selectedRange, completionData]);
 
     const stats = useMemo(() => {
         const avgCompletion = calculateAverageCompletion(filteredData);
-        const totalHabits = MOCK_HABITS.length;
+        const totalHabits = habits.length;
 
         // Delta simulation
-        const prevData = filterDataByRange(MOCK_COMPLETION_DATA.slice(0, -filteredData.length), selectedRange === 'Day' ? 'Week' : selectedRange);
+        const prevData = filterDataByRange(completionData.slice(0, -filteredData.length), selectedRange === 'Day' ? 'Week' : selectedRange);
         const prevAvg = calculateAverageCompletion(prevData);
         const deltaCompletion = avgCompletion - prevAvg;
 
         return {
             totalHabits,
-            habitDelta: '+2', // Mocked for now, strictly would need historical habit count data
+            habitDelta: '+2', 
             avgCompletion,
             completionDelta: deltaCompletion >= 0 ? `+${deltaCompletion.toFixed(1)}%` : `${deltaCompletion.toFixed(1)}%`,
             isPositive: deltaCompletion >= 0,
         };
-    }, [filteredData, selectedRange]);
+    }, [filteredData, selectedRange, habits, completionData]);
 
     const categoryData = useMemo(() => {
-        // Derived from habits + random completion simulation for category progress
         const categories: Record<string, number> = {};
-        MOCK_HABITS.forEach(h => {
+        habits.forEach(h => {
             if (!categories[h.category]) categories[h.category] = 0;
             categories[h.category]++;
         });
 
-        const total = MOCK_HABITS.length;
+        const total = habits.length;
         return Object.keys(categories).map(cat => ({
             name: cat,
             count: categories[cat],
             percentage: Math.round((categories[cat] / total) * 100)
         })).sort((a, b) => b.percentage - a.percentage);
-    }, []);
+    }, [habits]);
 
     const topStreaks = useMemo(() => {
-        return [...MOCK_HABITS].sort((a, b) => b.streakDays - a.streakDays).slice(0, 3);
-    }, []);
+        return [...habits].map(h => {
+             const sortedHistory = [...h.history].sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+             let streak = 0;
+             let checkDate = new Date();
+             checkDate.setHours(0, 0, 0, 0);
+             for (const dateStr of sortedHistory) {
+                 const d = new Date(dateStr);
+                 d.setHours(0, 0, 0, 0);
+                 const diffDays = Math.floor((checkDate.getTime() - d.getTime()) / (1000 * 3600 * 24));
+                 if (diffDays <= 1) {
+                     streak++;
+                     checkDate = d;
+                 } else {
+                     break;
+                 }
+             }
+             return { ...h, calculatedStreak: streak };
+        }).sort((a, b) => b.calculatedStreak - a.calculatedStreak).slice(0, 3);
+    }, [habits]);
 
     // --- Chart Logic ---
     const Chart = ({ data }: { data: CompletionData[] }) => {
@@ -156,22 +115,16 @@ const StatisticsScreen = () => {
             return `${x},${y}`;
         });
 
-        // Simple smooth curve approximation or polyline
         const pathD = `M ${points.join(' L ')}`;
-        // Gradient area path
         const areaD = `${pathD} L ${width},${height} L 0,${height} Z`;
 
         return (
             <View style={styles.chartContainer}>
                 <Svg height={height} width={width}>
-                    {/* Fill Area (Simulated opacity) */}
-                    <Path d={areaD} fill="rgba(33, 150, 243, 0.2)" />
-                    {/* Stroke Line */}
-                    <Path d={pathD} stroke="#2196F3" strokeWidth="3" fill="none" />
+                    <Path d={areaD} fill={colors.primary + '33'} />
+                    <Path d={pathD} stroke={colors.primary} strokeWidth="3" fill="none" />
                 </Svg>
-                {/* X-Axis labels */}
                 <View style={styles.chartLabels}>
-                    {/* Logic to show specifically constrained labels usually goes here */}
                     <Text style={styles.chartLabelText}>Start</Text>
                     <Text style={styles.chartLabelText}>End</Text>
                 </View>
@@ -184,11 +137,11 @@ const StatisticsScreen = () => {
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()}>
-                    <Ionicons name="arrow-back" size={24} color="#fff" />
+                    <Ionicons name="arrow-back" size={24} color={colors.text} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Statistics & Insights</Text>
                 <TouchableOpacity onPress={() => router.push('/(screens)/settings')}>
-                    <Ionicons name="settings-outline" size={24} color="#fff" />
+                    <Ionicons name="settings-outline" size={24} color={colors.text} />
                 </TouchableOpacity>
             </View>
 
@@ -239,8 +192,8 @@ const StatisticsScreen = () => {
                                 <Text style={styles.chartBigValue}>{stats.avgCompletion}%</Text>
                             </View>
                             <View style={styles.trendBadge}>
-                                <Ionicons name={stats.isPositive ? "arrow-up" : "arrow-down"} size={12} color={stats.isPositive ? "#4CAF50" : "#FF5252"} />
-                                <Text style={[styles.trendText, { color: stats.isPositive ? "#4CAF50" : "#FF5252" }]}>
+                                <Ionicons name={stats.isPositive ? "arrow-up" : "arrow-down"} size={12} color={stats.isPositive ? colors.success : colors.error} />
+                                <Text style={[styles.trendText, { color: stats.isPositive ? colors.success : colors.error }]}>
                                     {stats.completionDelta.replace('+', '').replace('-', '')}
                                 </Text>
                             </View>
@@ -265,7 +218,7 @@ const StatisticsScreen = () => {
                                             styles.progressBarFill,
                                             {
                                                 width: `${cat.percentage}%`,
-                                                backgroundColor: getCategoryColor(cat.name) // Dynamic color
+                                                backgroundColor: getCategoryColor(cat.name, colors) 
                                             }
                                         ]}
                                     />
@@ -281,14 +234,14 @@ const StatisticsScreen = () => {
                     {topStreaks.map((habit) => (
                         <View key={habit.id} style={styles.streakCard}>
                             <View style={styles.streakIconContainer}>
-                                <Ionicons name={getCategoryIcon(habit.category)} size={24} color="#2196F3" />
+                                <Ionicons name={getCategoryIcon(habit.category)} size={24} color={colors.primary} />
                             </View>
                             <View style={styles.streakInfo}>
                                 <Text style={styles.streakHabitName}>{habit.name}</Text>
-                                <Text style={styles.streakGoal}>Daily goal: {habit.dailyGoal}</Text>
+                                <Text style={styles.streakGoal}>{habit.meta}</Text>
                             </View>
                             <View style={styles.streakValueContainer}>
-                                <Text style={styles.streakValue}>{habit.streakDays} days</Text>
+                                <Text style={styles.streakValue}>{habit.calculatedStreak} days</Text>
                                 <Text style={styles.streakLabel}>CURRENT</Text>
                             </View>
                         </View>
@@ -301,12 +254,12 @@ const StatisticsScreen = () => {
 };
 
 // --- Helpers for Colors/Icons ---
-const getCategoryColor = (category: string) => {
+const getCategoryColor = (category: string, colors: any) => {
     switch (category) {
-        case 'Health': return '#2196F3';
+        case 'Health': return colors.primary;
         case 'Productivity': return '#7C4DFF';
         case 'Mindfulness': return '#00BFA5';
-        default: return '#9E9E9E';
+        default: return colors.textSecondary;
     }
 };
 
@@ -321,10 +274,10 @@ const getCategoryIcon = (category: string): keyof typeof Ionicons.glyphMap => {
 
 export default StatisticsScreen;
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any, isDarkMode: boolean) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0A1C3C', // Deep dark blue background
+        backgroundColor: colors.background, 
     },
     header: {
         flexDirection: 'row',
@@ -337,7 +290,7 @@ const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
     },
     scrollContent: {
         paddingBottom: 40,
@@ -348,7 +301,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         marginBottom: 20,
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(255,255,255,0.1)',
+        borderBottomColor: colors.surface,
     },
     filterButton: {
         paddingVertical: 10,
@@ -360,17 +313,17 @@ const styles = StyleSheet.create({
     },
     filterText: {
         fontSize: 14,
-        color: '#889eb5',
+        color: colors.textSecondary,
         marginBottom: 5,
     },
     filterTextActive: {
-        color: '#2196F3', // Blue accent
+        color: colors.primary, 
         fontWeight: 'bold',
     },
     activeIndicator: {
         width: 20,
         height: 3,
-        backgroundColor: '#2196F3',
+        backgroundColor: colors.primary,
         borderRadius: 2,
     },
     cardsContainer: {
@@ -380,19 +333,19 @@ const styles = StyleSheet.create({
         marginBottom: 30,
     },
     statCard: {
-        backgroundColor: '#162544', // Slightly lighter card bg
+        backgroundColor: colors.surface, 
         borderRadius: 12,
         padding: 15,
         width: '48%',
         elevation: 3,
-        shadowColor: '#000',
+        shadowColor: isDarkMode ? '#000' : colors.textMuted,
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.2,
+        shadowOpacity: isDarkMode ? 0.2 : 0.1,
         shadowRadius: 4,
     },
     cardLabel: {
         fontSize: 12,
-        color: '#889eb5',
+        color: colors.textSecondary,
         marginBottom: 8,
         letterSpacing: 0.5,
     },
@@ -403,17 +356,17 @@ const styles = StyleSheet.create({
     cardValue: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
         marginRight: 8,
     },
     deltaPositive: {
         fontSize: 14,
-        color: '#4CAF50', // Green
+        color: colors.success, 
         fontWeight: 'bold',
     },
     deltaNegative: {
         fontSize: 14,
-        color: '#FF5252', // Red
+        color: colors.error, 
         fontWeight: 'bold',
     },
     sectionContainer: {
@@ -423,11 +376,11 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
         marginBottom: 15,
     },
     chartCard: {
-        backgroundColor: '#162544',
+        backgroundColor: colors.surface,
         borderRadius: 16,
         padding: 20,
     },
@@ -439,18 +392,18 @@ const styles = StyleSheet.create({
     },
     chartLabel: {
         fontSize: 14,
-        color: '#889eb5',
+        color: colors.textSecondary,
         marginBottom: 5,
     },
     chartBigValue: {
         fontSize: 32,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.text,
     },
     trendBadge: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(76, 175, 80, 0.1)', // Green tint
+        backgroundColor: colors.success + '20', // Green tint
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: 8,
@@ -470,7 +423,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     chartPlaceholderText: {
-        color: '#556',
+        color: colors.textMuted,
     },
     chartLabels: {
         width: '100%',
@@ -479,7 +432,7 @@ const styles = StyleSheet.create({
         marginTop: 10,
     },
     chartLabelText: {
-        color: '#556',
+        color: colors.textMuted,
         fontSize: 10,
     },
     categoryRow: {
@@ -491,17 +444,17 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     categoryName: {
-        color: '#fff',
+        color: colors.text,
         fontSize: 14,
         fontWeight: '600',
     },
     categoryPercentage: {
-        color: '#889eb5',
+        color: colors.textSecondary,
         fontSize: 14,
     },
     progressBarBg: {
         height: 6,
-        backgroundColor: '#0A1C3C',
+        backgroundColor: colors.background,
         borderRadius: 3,
         overflow: 'hidden',
     },
@@ -510,7 +463,7 @@ const styles = StyleSheet.create({
         borderRadius: 3,
     },
     streakCard: {
-        backgroundColor: '#162544',
+        backgroundColor: colors.surface,
         borderRadius: 16,
         padding: 15,
         flexDirection: 'row',
@@ -521,7 +474,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: 'rgba(33, 150, 243, 0.1)',
+        backgroundColor: colors.primary + '20',
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 15,
@@ -530,26 +483,26 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     streakHabitName: {
-        color: '#fff',
+        color: colors.text,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 4,
     },
     streakGoal: {
-        color: '#889eb5',
+        color: colors.textSecondary,
         fontSize: 12,
     },
     streakValueContainer: {
         alignItems: 'flex-end',
     },
     streakValue: {
-        color: '#4CAF50',
+        color: colors.success,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 4,
     },
     streakLabel: {
-        color: '#889eb5',
+        color: colors.textMuted,
         fontSize: 10,
         fontWeight: 'bold',
     },
